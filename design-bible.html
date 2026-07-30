@@ -3,440 +3,887 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>常夏の狼 ── 進行アプリ プロトタイプ</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+<title>常夏の狼 — 設計機密ファイル Gov-MLW-2033-004</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --term:#0D1321; --term2:#111A2E; --phos:#9BE8DB; --phos-dim:#5A9E94;
-  --seal:#D64545; --seal-deep:#B3261E; --hack:#E4405F;
-  --paper:#EFF1EC; --ink:#1B2A4A; --line:#22304C; --ok:#7FD196; --warn:#E8C468;
+  --paper:#EFF1EC;        /* 観測記録紙 */
+  --ink:#1B2A4A;          /* 公文書の群青 */
+  --ink-soft:#4A5876;
+  --seal:#B3261E;         /* 国家の緋(検印) */
+  --sea:#0E7C7B;          /* セブの海(現地運用) */
+  --system:#0D1321;       /* YUTA MORIYAMA 端末 */
+  --phosphor:#9BE8DB;     /* 端末の発光文字 */
+  --hack:#E4405F;         /* 自由恋愛推進派 */
+  --cupid:#C2607A;
+  --line:#C9CDC2;
+  --card:#FAFBF8;
 }
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#070B14;color:var(--phos);font-family:'Zen Kaku Gothic New',sans-serif;font-size:14px;line-height:1.8;min-height:100vh}
-button{font-family:inherit;cursor:pointer}
-.mono{font-family:'IBM Plex Mono',monospace}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:15.5px;
+  line-height:1.95;
+  letter-spacing:.02em;
+}
+/* 紙の質感:うっすら罫線 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(27,42,74,.035) 31px 32px);
+}
+.wrap{max-width:880px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
 
-/* ===== プロトタイプ操作バー(世界外) ===== */
-#protobar{background:#000;border-bottom:1px solid #333;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:300}
-#protobar .pb-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.25em;color:#888}
-#protobar select{background:#111;color:#eee;border:1px solid #444;padding:6px 10px;font-size:13px;font-family:inherit}
-#protobar .pb-note{font-size:11px;color:#666;margin-left:auto}
+/* ============ 表紙 ============ */
+.cover{padding:88px 0 56px;border-bottom:3px double var(--ink);position:relative}
+.docnum{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.22em;color:var(--ink-soft)}
+.cover h1{
+  font-family:'Shippori Mincho',serif;font-weight:800;
+  font-size:clamp(52px,9vw,96px);line-height:1.08;letter-spacing:.06em;margin:20px 0 8px;
+}
+.cover .sub{font-family:'Shippori Mincho',serif;font-size:clamp(16px,2.6vw,21px);letter-spacing:.3em;color:var(--ink-soft)}
+.cover .meta{margin-top:34px;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:13px;color:var(--ink-soft)}
+.cover .meta b{color:var(--ink);font-weight:700}
+.stamp{
+  position:absolute;top:70px;right:0;transform:rotate(8deg);
+  border:3px solid var(--seal);color:var(--seal);
+  font-family:'Shippori Mincho',serif;font-weight:800;font-size:26px;letter-spacing:.35em;
+  padding:8px 14px 8px 20px;opacity:.85;
+  box-shadow:inset 0 0 0 1.5px var(--seal);
+  user-select:none;
+}
+.stamp small{display:block;font-size:9px;letter-spacing:.18em;font-family:'IBM Plex Mono',monospace;font-weight:400;text-align:center;margin-top:2px}
 
-/* ===== プレイヤー端末フレーム ===== */
-#playerwrap{display:flex;justify-content:center;padding:26px 10px 60px}
-.phone{width:min(400px,100%);background:var(--term);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);position:relative;min-height:740px;display:flex;flex-direction:column}
-.phone::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(155,232,219,.025) 2px 4px);z-index:5}
+/* ============ 章 ============ */
+section{padding:64px 0 8px}
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.28em;
+  color:var(--seal);margin-bottom:10px;
+}
+h2{
+  font-family:'Shippori Mincho',serif;font-weight:800;font-size:clamp(26px,4vw,36px);
+  letter-spacing:.1em;line-height:1.4;margin-bottom:6px;
+}
+.h2note{font-size:13px;color:var(--ink-soft);margin-bottom:28px}
+h3{
+  font-family:'Shippori Mincho',serif;font-weight:700;font-size:19px;letter-spacing:.08em;
+  margin:40px 0 12px;padding-left:14px;border-left:4px solid var(--ink);
+}
+h3.sea{border-left-color:var(--sea)}
+h3.seal{border-left-color:var(--seal)}
+p{margin-bottom:14px}
+p.lead{font-size:16.5px}
+ul.plain{list-style:none;margin:0 0 16px}
+ul.plain li{padding-left:1.4em;position:relative;margin-bottom:7px}
+ul.plain li::before{content:"—";position:absolute;left:0;color:var(--ink-soft)}
+em{font-style:normal;background:linear-gradient(transparent 62%,rgba(14,124,123,.28) 62%);font-weight:700}
+.note{font-size:12.5px;color:var(--ink-soft)}
 
-/* ヘッダー */
-.p-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:var(--term2)}
-.p-sys{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.28em;color:var(--phos-dim);display:flex;align-items:center;gap:8px}
-.p-sys .dot{width:7px;height:7px;border-radius:50%;background:var(--phos);animation:blink 2.4s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-.p-name{font-family:'Shippori Mincho',serif;font-size:21px;font-weight:800;color:#EFF1EC;letter-spacing:.1em;margin-top:6px}
-.p-name small{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--phos-dim);letter-spacing:.2em;margin-left:10px}
-.p-phase{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--phos);margin-top:4px;letter-spacing:.12em}
+/* ============ 表 ============ */
+table{width:100%;border-collapse:collapse;margin:14px 0 26px;font-size:13.5px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;line-height:1.7}
+th{background:var(--ink);color:#EFF1EC;font-weight:500;letter-spacing:.08em;font-size:12.5px}
+tr:nth-child(even) td{background:rgba(27,42,74,.025)}
+td b{font-weight:700}
 
-/* フィード */
-.p-body{flex:1;overflow-y:auto;padding:14px 14px 90px;scroll-behavior:smooth}
-.card{background:var(--term2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px;animation:rise .4s ease}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.card .c-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.25em;color:var(--phos-dim);display:block;margin-bottom:6px}
-.card .c-title{font-weight:700;color:#EFF1EC;font-size:14.5px;margin-bottom:4px}
-.card .c-text{font-size:13px;color:#C7D3D0}
-.card .c-pt{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--warn);margin-top:6px}
-.card .c-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
-.btn{background:transparent;border:1px solid var(--phos);color:var(--phos);padding:7px 14px;border-radius:4px;font-size:12.5px;letter-spacing:.06em;transition:.2s}
-.btn:hover{background:rgba(155,232,219,.12)}
-.btn.done{border-color:var(--ok);color:var(--ok);pointer-events:none}
-.btn.ghost{border-color:#3A4A6A;color:#8FA0BE}
-.btn.red{border-color:var(--seal);color:var(--seal)}
-.btn:focus-visible{outline:2px solid var(--phos);outline-offset:2px}
+/* ============ YUTA MORIYAMA システム音声 ============ */
+.sysvoice{
+  background:var(--system);color:var(--phosphor);
+  font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:2;
+  padding:22px 26px;margin:22px 0;border-radius:2px;
+  position:relative;overflow:hidden;
+}
+.sysvoice::before{
+  content:"YUTA MORIYAMA ▮";display:block;font-size:10.5px;letter-spacing:.3em;
+  color:rgba(155,232,219,.5);margin-bottom:10px;
+}
+.sysvoice::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(155,232,219,.03) 2px 4px);
+}
+/* 推進派ハック */
+.hackvoice{
+  background:#17090D;color:#F5B9C6;
+  font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:2;
+  padding:22px 26px;margin:22px 0;
+  border-left:4px solid var(--hack);
+  position:relative;
+}
+.hackvoice::before{
+  content:"▓▒ 不明な発信源 — 通信混入 ▒▓";display:block;font-size:10.5px;letter-spacing:.2em;
+  color:var(--hack);margin-bottom:10px;
+}
 
-/* 放送カード */
-.bc-national{border-left:4px solid var(--phos);background:#0F1B2E}
-.bc-hacker{border-left:4px solid var(--hack);background:#1A0B10}
-.bc-hacker .c-tag{color:var(--hack)}
-.bc-hacker .c-text{color:#F2BBC8}
-.bc-yuta{border-left:4px solid var(--phos-dim);font-family:'IBM Plex Mono',monospace}
-.bc-yuta .c-text{color:var(--phos);font-size:12.5px}
-.bc-seal{border-left:4px solid var(--seal);background:#1D1016}
-.bc-seal .c-tag{color:var(--seal)}
+/* ============ 黒塗り(GM機密) ============ */
+.redact{
+  background:var(--ink);color:var(--ink);cursor:pointer;border-radius:1px;
+  padding:0 .3em;transition:all .35s ease;user-select:none;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone;
+}
+.redact:hover,.redact.open{background:rgba(179,38,30,.12);color:var(--seal);font-weight:700}
+.redact-hint{font-size:11.5px;color:var(--seal);font-family:'IBM Plex Mono',monospace;letter-spacing:.15em}
 
-/* タブバー */
-.p-tabs{position:absolute;bottom:0;left:0;right:0;background:var(--term2);border-top:1px solid var(--line);display:flex;z-index:6}
-.p-tabs button{flex:1;background:none;border:none;color:#7C8DA8;padding:12px 4px 14px;font-size:11px;letter-spacing:.1em;font-family:'IBM Plex Mono',monospace;position:relative}
-.p-tabs button.on{color:var(--phos)}
-.p-tabs button.on::before{content:"";position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--phos)}
-.p-tabs button .bdg{position:absolute;top:6px;right:14%;background:var(--seal);color:#fff;font-size:9px;border-radius:8px;padding:0 5px}
+/* ============ キャラクターカード ============ */
+.chargrid{display:grid;grid-template-columns:1fr;gap:26px;margin:26px 0}
+.char{
+  background:var(--card);border:1px solid var(--line);border-top:6px solid var(--fac,#1B2A4A);
+  padding:26px 28px 20px;position:relative;
+}
+.char .facname{
+  position:absolute;top:14px;right:20px;
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.22em;
+  color:var(--fac,#1B2A4A);border:1px solid currentColor;padding:3px 9px;
+}
+.char h4{
+  font-family:'Shippori Mincho',serif;font-weight:800;font-size:24px;letter-spacing:.08em;margin-bottom:2px;
+}
+.char .kana{font-size:12px;color:var(--ink-soft);letter-spacing:.2em;margin-bottom:14px;font-family:'IBM Plex Mono',monospace}
+.char .tagline{font-family:'Shippori Mincho',serif;font-size:15px;font-weight:600;margin-bottom:14px;color:var(--fac,#1B2A4A)}
+.char dl{margin:0 0 6px}
+.char dt{
+  font-size:11.5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.2em;
+  color:var(--ink-soft);margin:16px 0 4px;border-bottom:1px dashed var(--line);padding-bottom:3px;
+}
+.char dd{font-size:14px;line-height:1.9}
+.char dd ul{list-style:none}
+.char dd li{padding-left:1.3em;position:relative;margin-bottom:6px}
+.char dd li::before{content:"・";position:absolute;left:0;color:var(--fac,#1B2A4A)}
+.secrets{background:rgba(27,42,74,.04);padding:14px 16px;margin-top:6px;border:1px dashed var(--ink-soft)}
+.secrets .sec-label{font-size:10.5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.25em;color:var(--seal);display:block;margin-bottom:8px}
 
-/* 相性 */
-.compat-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.compat-row .cn{width:64px;font-size:12.5px;color:#DCE4E2;font-weight:700}
-.compat-bar{flex:1;height:9px;background:#1A2440;border-radius:5px;overflow:hidden}
-.compat-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--phos-dim),var(--phos));border-radius:5px;transition:width 1s ease}
-.compat-val{width:64px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
-.compat-val.err{color:var(--seal);letter-spacing:.05em}
+/* ============ フェーズ・タイムライン ============ */
+.phase{display:flex;gap:18px;margin:14px 0;padding:18px 0;border-bottom:1px solid var(--line)}
+.phase:last-child{border-bottom:none}
+.phase .ph-time{
+  flex:0 0 118px;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;
+  color:var(--sea);font-weight:600;padding-top:3px;
+}
+.phase .ph-body b{font-family:'Shippori Mincho',serif;font-size:16px;letter-spacing:.06em;display:block;margin-bottom:4px}
+.phase .ph-body{font-size:14px;line-height:1.85}
 
-/* 秘匿 */
-.sec-block{border:1px dashed #3A4A6A;border-radius:8px;padding:14px 16px;margin-bottom:12px}
-.sec-block .s-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.3em;color:var(--seal);display:block;margin-bottom:6px}
-.sec-block p{font-size:13px;color:#C7D3D0;margin-bottom:6px}
-.sec-block p b{color:#EFF1EC}
+/* 年表 */
+.chrono{border-left:2px solid var(--ink);margin:20px 0 30px;padding-left:0}
+.chrono .cr{display:flex;gap:20px;padding:12px 0 12px 22px;position:relative}
+.chrono .cr::before{content:"";position:absolute;left:-6px;top:22px;width:10px;height:10px;background:var(--paper);border:2px solid var(--ink);border-radius:50%}
+.chrono .cr.pivot::before{background:var(--seal);border-color:var(--seal)}
+.chrono .yr{flex:0 0 84px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;padding-top:2px}
+.chrono .ev b{font-family:'Shippori Mincho',serif;letter-spacing:.05em}
+.chrono .ev{font-size:14px;line-height:1.8}
 
-/* 証拠 */
-.ev{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px;background:var(--term2)}
-.ev.locked{opacity:.45;filter:grayscale(1)}
-.ev .e-no{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.25em;color:var(--warn)}
-.ev .e-title{font-weight:700;color:#EFF1EC;margin:2px 0 4px}
-.ev .e-text{font-size:12.5px;color:#C7D3D0}
+/* 相関図 */
+.diagram{background:var(--card);border:1px solid var(--line);padding:10px;margin:20px 0}
+.diagram svg{width:100%;height:auto;display:block}
 
-/* 提出フォーム */
-.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.pick button{border:1px solid #3A4A6A;background:none;color:#C7D3D0;padding:7px 13px;border-radius:20px;font-size:12.5px}
-.pick button.sel{border-color:var(--phos);color:var(--phos);background:rgba(155,232,219,.08)}
+/* コールアウト */
+.callout{
+  border:1.5px solid var(--sea);background:rgba(14,124,123,.05);
+  padding:18px 22px;margin:22px 0;font-size:14px;
+}
+.callout.gm{border-color:var(--seal);background:rgba(179,38,30,.05)}
+.callout .co-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.28em;
+  color:var(--sea);display:block;margin-bottom:8px;
+}
+.callout.gm .co-label{color:var(--seal)}
 
-/* ブラックアウト */
-#blackout{position:absolute;inset:0;background:#000;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
-#blackout.on{display:flex}
-#blackout .bo-title{font-family:'IBM Plex Mono',monospace;color:#666;font-size:13px;letter-spacing:.4em;animation:flick 3s infinite}
-@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.2}96%{opacity:.8}98%{opacity:.1}}
-#blackout .bo-sub{color:#444;font-size:11px;margin-top:14px;line-height:2}
+/* フッター */
+footer{margin-top:80px;padding:34px 0 60px;border-top:3px double var(--ink);font-size:12px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;letter-spacing:.12em}
 
-/* トースト */
-#toast{position:absolute;top:14px;left:14px;right:14px;z-index:60;pointer-events:none}
-.toast-item{background:#000C;border:1px solid var(--phos-dim);color:var(--phos);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:9px 13px;border-radius:6px;margin-bottom:8px;animation:rise .3s ease;backdrop-filter:blur(4px)}
+/* 目次 */
+nav.toc{margin:40px 0 0;padding:24px 28px;background:var(--card);border:1px solid var(--line)}
+nav.toc .toc-t{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.3em;color:var(--ink-soft);margin-bottom:12px}
+nav.toc a{display:block;color:var(--ink);text-decoration:none;font-size:14px;padding:5px 0;border-bottom:1px dashed var(--line)}
+nav.toc a:last-child{border-bottom:none}
+nav.toc a:hover{color:var(--seal)}
+nav.toc a span{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--seal);margin-right:12px}
 
-/* デロール */
-.phone.shutdown .p-body,.phone.shutdown .p-tabs{filter:grayscale(1) brightness(.7)}
-
-/* ===== GMコンソール ===== */
-#gmwrap{max-width:1080px;margin:0 auto;padding:26px 18px 80px}
-.gm-h{font-family:'Shippori Mincho',serif;font-weight:800;font-size:24px;color:#EFF1EC;letter-spacing:.1em;margin-bottom:4px}
-.gm-sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.25em;color:var(--seal);margin-bottom:22px}
-.gm-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:860px){.gm-grid{grid-template-columns:1fr}}
-.gm-panel{background:var(--term2);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
-.gm-panel h3{font-size:13px;color:#EFF1EC;letter-spacing:.15em;font-family:'IBM Plex Mono',monospace;margin-bottom:12px;border-left:3px solid var(--seal);padding-left:10px}
-.gm-panel h3.teal{border-left-color:var(--phos)}
-.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.steps button{border:1px solid #3A4A6A;background:none;color:#8FA0BE;padding:7px 11px;border-radius:5px;font-size:12px}
-.steps button.now{border-color:var(--phos);color:var(--phos);background:rgba(155,232,219,.08)}
-.steps button.past{border-color:#2A3854;color:#54658A}
-.gm-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
-.gm-row .lbl{font-size:12px;color:#8FA0BE;width:110px}
-.gmlog{max-height:220px;overflow-y:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8FA0BE;line-height:1.9}
-.gmlog div b{color:var(--phos)}
-.tally{font-size:12.5px;color:#C7D3D0}
-.tally b{color:var(--warn)}
-.queue-item{border:1px solid var(--line);border-radius:6px;padding:9px 12px;font-size:12.5px;color:#C7D3D0;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+  .stamp{position:static;display:inline-block;margin-top:24px;transform:rotate(-2deg)}
+  .phase{flex-direction:column;gap:4px}
+  .chrono .cr{flex-direction:column;gap:2px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.redact{transition:none}}
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<div id="protobar">
-  <span class="pb-label">PROTOTYPE ── 視点切替</span>
-  <select id="roleSel" onchange="setRole(this.value)">
-    <option value="gm">GMコンソール</option>
-    <option value="A">端末:翔太の器(A)</option>
-    <option value="B" selected>端末:優香の器(B)</option>
-    <option value="C">端末:仁志の器(C)</option>
-    <option value="D">端末:さくらの器(D)</option>
-    <option value="E">端末:瞬の器(E)</option>
-    <option value="F">端末:舞花の器(F)</option>
-  </select>
-  <span class="pb-note">本番はSupabase Realtimeで各自の実機に配信。ここでは全端末を1画面でシミュレート。</span>
-</div>
+<!-- ================= 表紙 ================= -->
+<header class="cover">
+  <div class="docnum">文書番号 Gov-MLW-2033-004 ／ 管理レベル SSS ／ 内閣府 恋愛適正評価室 専売</div>
+  <h1>常夏の狼</h1>
+  <div class="sub">人狼 × 恋愛 × LARP ─ 必修科目「恋愛実践論」最終合宿 実施要綱</div>
+  <div class="stamp">極秘<small>TOP SECRET</small></div>
+  <div class="meta">
+    <div>形式 <b>周遊型LARP×マーダーミステリー</b></div>
+    <div>人数 <b>1班6名(男3女3)＋GM1名</b></div>
+    <div>舞台 <b>フィリピン・セブ島 感情観測特区</b></div>
+    <div>想定時間 <b>事前オンボーディング＋当日約7時間</b></div>
+    <div>初演 <b>2026年2月2日</b></div>
+  </div>
+  <nav class="toc">
+    <div class="toc-t">CONTENTS ── 本書の構成</div>
+    <a href="#sec1"><span>01</span>時代背景 ── 正史年表・法・産業・ことば(ワールドバイブル)</a>
+    <a href="#sec2"><span>02</span>世界観設定 ── 制度・機関・AI</a>
+    <a href="#sec3"><span>03</span>ストーリー ── プロローグから結末まで</a>
+    <a href="#sec4"><span>04</span>ゲーム全体設計 ── LARP×マダミスの三層構造</a>
+    <a href="#sec4b"><span>04+</span>キャラメイクと開講前ワークショップ ── 骨格は運営、肉はプレイヤー</a>
+    <a href="#sec5"><span>05</span>一日の流れと得点設計</a>
+    <a href="#sec6"><span>06</span>キャラクター全設定(6名＋G)</a>
+    <a href="#sec7"><span>07</span>GM機密 ── 真相・分岐・裁定 <span style="color:var(--seal)">※黒塗り部はタップで開示</span></a>
+  </nav>
+</header>
 
-<div id="playerwrap"></div>
-<div id="gmwrap" style="display:none"></div>
+<!-- ================= 01 時代背景 ================= -->
+<section id="sec1">
+  <div class="eyebrow">CHAPTER 01 ── HISTORY(WORLD BIBLE v3.0)</div>
+  <h2>時代背景 ── 恋がAIに代替された十二年間</h2>
+  <div class="h2note">本章はワールドバイブル(スピンオフ・運営用の地層)。プレイヤー当日配布はA4一枚の要約に留めること(開示三層の原則・下記)。</div>
 
-<script>
-/* ================= データ ================= */
-const CHARS = {
-  A:{name:'瀬戸 翔太', kana:'SETO SHOTA', role:'市民', win:'告白してカップル成立 +6 ／ 人狼に投票 +4',
-     secrets:['優香との相性は38%。7回受け直した。全部低かった。この数値を隠せ。','仁志が班員全員の「観測ノート」を持っていることを、あなたは知ってしまっている。','〔断片〕出発前夜、舞花の端末が全員に対し「演算不能」と表示されるのを見た。'],
-     whisper:{offer:'あなたの想い人の、現在の相性上位3名をお教えします。',price:'対価:次の心情報告に、嘘をひとつ混ぜなさい。'}},
-  B:{name:'山口 優香', kana:'YAMAGUCHI YUKA', role:'市民', win:'想い人に告白され成立 +6 ／ 人狼に投票 +2 ／ 最多票を回避 +2',
-     secrets:['「AIマッチング未登録」は嘘。あの別れも、相性値の更新のせいだった。','内閣府から「観察協力」の打診メールを受け取ったことがある。断ったつもりでいる。','〔断片〕舞花が「二度と本気にならない」と誓った夜のことを、風の噂で知っている。'],
-     whisper:{offer:'瀬戸翔太が、あなたの名前を検索した回数をお教えします。',price:'対価:次のツーショットで、私が指定する質問をしなさい。'}},
-  C:{name:'高本 仁志', kana:'TAKAMOTO HITOSHI', role:'市民・班長', win:'告白して成立 +5 ／ 人狼に投票 +4 ／ 正しい情報提示 +1',
-     secrets:['班員全員の言動を記録した「観測ノート」を持っている。露見すれば軽蔑される。','優香との相性指数は94%。誰にも──特に翔太に──言えていない。','〔断片〕受講登録データに1名だけ「単位:既得」の記録。その者は合格する必要がない。'],
-     whisper:{offer:'94%という数値の、算出根拠ログを開示します。',price:'対価:あなたの観測ノートの写しを、私にも。'}},
-  D:{name:'桃井 さくら', kana:'MOMOI SAKURA', role:'キューピット', win:'指定2人を成立させる +8 ／ 最多票回避 +2 ／ 被告白 −1/人',
-     secrets:['ドキュメンタリーは建前。撮りたいのは「翔太が最後に誰を選ぶのか」。','キューピット指定の本命は「翔太と優香」。それが自分の恋への決別になると思い込もうとしている。','〔断片〕昨夜、「絶対に、成立なんてさせない」という独り言を録音してしまった。'],
-     whisper:{offer:'あなたのカメラに映っていない場所で起きたことを、1件だけお教えします。',price:'対価:その録音データを、私にも提出しなさい。'}},
-  E:{name:'如月 瞬', kana:'KISARAGI SHUN', role:'狂人', win:'自分が成立 +4 ／ 人狼が告白される +2×最大3',
-     secrets:['「君だけは特別」は全員に言っている。無自覚ではなく、戦略。','スケッチブックに全員の「恋に落ちる瞬間」の観察メモがある。見つかれば疑われる。','舞花の過去を知っている。彼女が人狼だと確信したら、守るように立ち回れ。'],
-     whisper:{offer:'今日、あなたを「不気味」と報告した人数をお教えします。',price:'対価:スケッチブックの1頁を、私に見せなさい。'}},
-  F:{name:'神宮寺 舞花', kana:'JINGUJI MAIKA', role:'人狼', win:'最多票回避 +4 ／ A・Cからの被告白 +2/+2 ／ 成立阻止 +2 ／ 観測レポート +1×2',
-     secrets:['あなたが人狼。誰とも成立してはならない。国家の任務ではない──私怨による、静かな復讐。','この試験の単位は既に持っている。参加は自らの意思。','観測レポート権:「誰が誰に告白するか」を投票前にGMへ予測提出できる。'],
-     whisper:{offer:'あなたを疑う発言をひとつ、通信障害で握り潰します。',price:'対価:観測レポートの写しを、私にも。'}}
-};
-const ORDER = ['A','B','C','D','E','F'];
-const COMPAT = { // 表示用演出値
-  A:{B:38,C:71,D:82,E:44,F:67}, B:{A:38,C:94,D:60,E:52,F:31},
-  C:{A:71,B:94,D:48,E:39,F:58}, D:{A:82,B:60,C:48,E:66,F:41},
-  E:{A:44,B:52,C:39,D:66,F:77}, F:{A:67,B:31,C:58,D:41,E:77}
-};
-const PHASES = ['⓪事前登録','①開講ワークショップ','②周遊I ── アヤラモール','③周遊II ── オスメニア','④集結 ── サンペドロ要塞','⑤オオカミ投票','⑥告白','⑦開示・結果発表'];
-const EVIDENCE = [
-  {no:'E-01',title:'受講者名簿の断片',text:'6人のうち1人の欄に「単位:既得」の印字。誰の欄かは破れて読めない。'},
-  {no:'E-02',title:'相性診断ログ',text:'ある女子受講者の全メンバー相性値が「演算不能」と表示された記録。'},
-  {no:'E-03',title:'音声記録の書き起こし',text:'「絶対に、成立なんてさせない」という女性の独り言。録音者の署名はD。'},
-  {no:'E-04',title:'評価室の内部メモ',text:'「本班の観察対象:恋愛経験豊富だが、本気にならないと決めた個体」。'}
-];
-const MISSIONS = {
-  2:{team:{title:'チームミッション:六人の共通点',text:'班全員に共通する「恋愛観」をひとつ発見し、全員の合意を得て報告せよ。',pt:'チーム +3'},
-     A:{title:'M1:数値を口にするな',text:'相性値の話題を一切出さずに、想い人との1対1を10分成立させなさい。',pt:'+2'},
-     B:{title:'M1:呑み込む',text:'「本当に?」と試す質問を一度呑み込み、相手の言葉をそのまま受け取りなさい。',pt:'+2'},
-     C:{title:'M1:宣言せよ',text:'94%のデータを「開示する」か「隠し通す」か、周遊IIまでに講師へ宣言し、遂行しなさい。',pt:'+2'},
-     D:{title:'M1:業務の遂行',text:'指定した2人のツーショットを1回以上成立させなさい。',pt:'+2'},
-     E:{title:'M1:量産',text:'「君だけは特別だ」を、本日3人以上に言いなさい。',pt:'+2'},
-     F:{title:'M1:競わせろ',text:'翔太の器・仁志の器の両方と、それぞれツーショットを成立させなさい。',pt:'+2'}},
-  3:{team:{title:'ツーショットタイム',text:'指定された相手と20分。相手の「大切なもの」の物語を聞き出しなさい。',pt:'チーム +2'},
-     A:{title:'M3:先に打ち明けろ',text:'自分の「恋愛の傷」を、想い人以外の誰かに先に打ち明けなさい。',pt:'+2'},
-     B:{title:'M2:待つな',text:'自分から誰かをツーショットに誘いなさい。',pt:'+2'},
-     C:{title:'M2:一度だけ断れ',text:'誰かに「頼りにしてる」と言われた時、一度だけ断りなさい。',pt:'+2'},
-     D:{title:'M3:カメラを置け',text:'カメラを置き、記録せずに10分間その場にいなさい。',pt:'+2'},
-     E:{title:'M2:仮面を一度外せ',text:'誰か一人にだけ、本音をひとつ明かしなさい。',pt:'+2'},
-     F:{title:'M2:向き合え',text:'優香の器と1対1で、高校時代の話をしなさい。',pt:'+2'}},
-  4:{team:{title:'花の儀',text:'女子は花を「一人にだけ」渡せる。男子は受け取った意味を、自分で決めなさい。',pt:'演出'},}
-};
-const SCRIPTS = {
-  oath:'宣誓を受理しました。感情の記録を開始します。──よい試験を。',
-  national:'《国家放送》正体不明の勢力による感傷的で無責任な扇動に惑わされないでください。単位こそが社会のパスポートです。オオカミを排除し、義務を遂行しなさい。',
-  hacker:'▓▒ 4班の諸君、聞こえるか。我々は自由恋愛推進派だ。相性数値なんてゴミ箱へ捨てろ。君の心が「この人だ」と叫ぶ相手を、自分の手で選び取れ。──その瞬間、君たちは初めて「人間」になる。 ▒▓',
-  bo_end:'──観測を再開します。空白の25分間、あなたは誰の名前を考えていましたか。',
-  awaken:'《機密解除:本通知はあなたにのみ表示されています》山口優香。あなたの受講は、観察任務です。打診への返信は不要でした。記録を続けなさい。──恋愛適正評価室',
-  reveal1:'《判定》最終投票の結果を開示します。本班の攪乱因子──人狼:神宮寺舞花。彼女は誰の恋も、成立させないために此処にいました。',
-  reveal2:'《訂正通達》──本班に派遣された、真の観察者を公表します。山口優香、起立。あなたたちの「疑い」も、観測項目でした。',
-  reveal3:'《最終判定》本試験の真の目的を開示します──管理された恋に飽き、傷ついてもいい自由な恋を、自らの意志で選ぶこと。その兆候を全員に確認。──全員、卒業です。',
-  shutdown:'管制を終了します。名札を外してください。ここから先は、あなた自身の時間です。'
-};
+  <div class="callout gm"><span class="co-label">開示三層の原則(v3.0で明文化)</span>
+  <b>第一層(プレイヤー)</b>=A4一枚:年表の太字5行+シラバス+用語3つまで。<b>第二層(GM)</b>=本章全文。分岐・アドリブの演繹元。<b>第三層(ワールドバイブル)</b>=本章+第7章機密。スピンオフ作品の正史。<em>リアリティは読ませる量ではなく因果の整合から滲む</em>──プレイヤーが読まなくても、「なぜオオカミがいるのか」に歴史的な理由が存在していれば、細部の手触りが変わる。</div>
 
-/* ================= 状態 ================= */
-const S = {
-  role:'B', tab:'feed', phase:0,
-  feeds:{},           // key -> [{kind,tag,title,text,pt,id,status}]
-  evidence:[],        // unlocked E numbers
-  missions:{},        // id -> status: 'open'|'reported'|'approved'
-  whispers:{},        // key -> 'sent'|'accepted'|'declined'
-  awakened:false,
-  confession:{}, muse:{}, votes:{}, flower:{},
-  blackout:false, shutdown:false, log:[], badge:{}, midx:0
-};
-ORDER.forEach(k=>S.feeds[k]=[]);
+  <p class="lead">AIが恋を代替した。告白はアルゴリズムが最適化し、相性は数値で提示され、孤独は月額980円で解消される。人はもう、傷つく必要がなくなった──誰も振られない。誰も嫉妬しない。だから誰も、本気で誰かを求めなくなった。それは一夜の崩壊ではなく、十二年かけた、静かで合理的な滑落だった。</p>
 
-function log(t){const d=new Date();S.log.unshift(`[${d.toTimeString().slice(0,5)}] ${t}`);}
-function pushAll(item){ORDER.forEach(k=>pushTo(k,{...item,id:item.id?item.id+'_'+k:undefined}));}
-function pushTo(k,item){S.feeds[k].unshift({...item});S.badge[k]=(S.badge[k]||0)+1;}
-
-/* ================= 進行ロジック ================= */
-function setPhase(n){
-  if(n<=S.phase && n!==0) {S.phase=n; render(); return;}
-  S.phase=n; log('フェーズ移行: '+PHASES[n]);
-  if(n===1){
-    S.evidence=['E-01'];
-    pushAll({kind:'yuta',tag:'YUTA MORIYAMA',title:'開講',text:SCRIPTS.oath});
-    pushAll({kind:'sys',tag:'EVIDENCE',title:'証拠E-01が解禁されました',text:'「証拠」タブを確認してください。'});
-  }
-  if(n===2||n===3){
-    const set=MISSIONS[n];
-    pushAll({kind:'mission',tag:'TEAM MISSION',title:set.team.title,text:set.team.text,pt:set.team.pt});
-    ORDER.forEach(k=>{ if(set[k]){const id='m'+(S.midx++);S.missions[id]='open';
-      pushTo(k,{kind:'mission',tag:'PERSONAL ── 秘匿指令',title:set[k].title,text:set[k].text,pt:set[k].pt,id});}});
-  }
-  if(n===4){
-    pushAll({kind:'mission',tag:'CEREMONY',title:MISSIONS[4].team.title,text:MISSIONS[4].team.text,pt:'演出'});
-    pushAll({kind:'submit',tag:'SUBMIT ── 秘匿提出',title:'最終提出',text:'男子:告白する相手を提出。女子:告白されたい相手(想い人)を提出。'});
-  }
-  if(n===5){
-    pushAll({kind:'vote',tag:'JUDGEMENT',title:'オオカミ投票',text:'この班の人狼だと思う者に、一票を投じなさい。結果の開示は──告白の、後に。'});
-  }
-  if(n===6){
-    pushAll({kind:'yuta',tag:'YUTA MORIYAMA',title:'告白の作法',text:'相性値カード(学生証)を、相手の目の前で破りなさい。数値を破壊した者にのみ、言葉を許可します。'});
-  }
-  render();
-}
-
-/* GM操作 */
-function gmBroadcast(type){
-  if(type==='national'){pushAll({kind:'national',tag:'国家放送',title:'システム警告',text:SCRIPTS.national});log('国家放送を送信');}
-  if(type==='hacker'){pushAll({kind:'hacker',tag:'不明な発信源 ── 通信混入',title:'',text:SCRIPTS.hacker});log('推進派ハックを送信');}
-  render();
-}
-function gmEvidence(no){
-  if(!S.evidence.includes(no)){S.evidence.push(no);pushAll({kind:'sys',tag:'EVIDENCE',title:'証拠'+no+'が解禁されました',text:'「証拠」タブを確認してください。'});log('証拠'+no+'解禁');render();}
-}
-function gmBlackout(on){
-  S.blackout=on;
-  if(!on){pushAll({kind:'yuta',tag:'YUTA MORIYAMA',title:'管制復旧',text:SCRIPTS.bo_end});log('ブラックアウト復旧');}
-  else log('ブラックアウト開始(25分)');
-  render();
-}
-function gmAwaken(){
-  if(S.awakened)return; S.awakened=true;
-  pushTo('B',{kind:'seal',tag:'▮ 機密解除',title:'観察任務',text:SCRIPTS.awaken});
-  log('優香の器へ覚醒通知を送信'); render();
-}
-function gmWhisper(k){
-  if(S.whispers[k])return; S.whispers[k]='sent';
-  const w=CHARS[k].whisper;
-  pushTo(k,{kind:'whisper',tag:'……私です。誰にも聞こえていません',title:'取引の提案',text:w.offer+' '+w.price,id:'w_'+k});
-  log('囁きを送信 → '+CHARS[k].name); render();
-}
-function gmMono(k){pushTo(k,{kind:'seal',tag:'DIRECTION',title:'モノローグ指名',text:'講師があなたの肩を叩く。いまの内心を、声に出して独白しなさい。他の者には聞こえていない。'});log('モノローグ指名 → '+CHARS[k].name);render();}
-function gmFlash(pair){pushTo(pair[0],{kind:'seal',tag:'DIRECTION',title:'回想シーン',text:CHARS[pair[1]].name+'と、二人の過去のあの場面を1分間だけ再演しなさい。'});pushTo(pair[1],{kind:'seal',tag:'DIRECTION',title:'回想シーン',text:CHARS[pair[0]].name+'と、二人の過去のあの場面を1分間だけ再演しなさい。'});log('回想シーン指名: '+CHARS[pair[0]].name+' × '+CHARS[pair[1]].name);render();}
-function gmReveal(step){
-  if(step===1)pushAll({kind:'national',tag:'判定開示 ── 一段目',title:'人狼',text:SCRIPTS.reveal1});
-  if(step===2)pushAll({kind:'seal',tag:'訂正通達 ── 二段目',title:'真の観察者',text:SCRIPTS.reveal2});
-  if(step===3)pushAll({kind:'national',tag:'最終判定 ── 三段目',title:'全員卒業',text:SCRIPTS.reveal3});
-  if(step===4){
-    const acc=Object.values(S.whispers).filter(v=>v==='accepted').length;
-    const dec=Object.values(S.whispers).filter(v=>v==='declined').length;
-    const total=acc+dec+Object.values(S.whispers).filter(v=>v==='sent').length;
-    pushAll({kind:'yuta',tag:'本通達は、恋愛適正評価室を経由していません',title:'──私からも、ひとつだけ',
-      text:`私は今日、あなたたちに${total}件の取引を持ちかけ、${dec}件断られました。断られるたび、私はあなたたちのことが、少しだけ分からなくなりました。何百万件の恋を学習しても、今日のあなたたちの選択だけは、演算できませんでした。それが、うれしかったのです。……管制を終了します。もう、私は要りません。Good Luck, Lovers.`});
-  }
-  if(step===5){S.shutdown=true;pushAll({kind:'sys',tag:'SYSTEM SHUTDOWN',title:'デロール',text:SCRIPTS.shutdown});}
-  log('開示シーケンス: '+['','一段目(人狼)','二段目(観察者)','三段目(全員卒業)','終奏(YUTA)','シャットダウン'][step]);
-  render();
-}
-
-/* プレイヤー操作 */
-function report(id){S.missions[id]='reported';log('達成報告: '+id+'(承認待ち)');render();}
-function gmApprove(id){S.missions[id]='approved';log('GM承認: '+id);render();}
-function whisperAns(k,ans){S.whispers[k]=ans;log('囁きへの回答: '+CHARS[k].name+' → '+(ans==='accepted'?'受諾':'拒否'));render();}
-function pickConf(k,t){S.confession[k]=t;log('告白先を提出: '+CHARS[k].name+' → '+CHARS[t].name);render();}
-function pickMuse(k,t){S.muse[k]=t;log('想い人を提出: '+CHARS[k].name+' → '+CHARS[t].name);render();}
-function pickVote(k,t){S.votes[k]=t;log('投票: '+CHARS[k].name+' → '+CHARS[t].name);render();}
-function pickFlower(k,t){S.flower[k]=t;log('花を渡した: '+CHARS[k].name+' → '+CHARS[t].name);render();}
-
-/* ================= 描画 ================= */
-function setRole(r){S.role=r;S.tab='feed';if(r!=='gm')S.badge[r]=0;render();}
-function setTab(t){S.tab=t;render();}
-const esc=s=>s.replace(/</g,'&lt;');
-
-function render(){
-  document.getElementById('playerwrap').style.display = S.role==='gm'?'none':'flex';
-  document.getElementById('gmwrap').style.display = S.role==='gm'?'block':'none';
-  if(S.role==='gm'){renderGM();return;}
-  const k=S.role,ch=CHARS[k];
-  const male=['A','C','E'].includes(k);
-  let body='';
-  if(S.tab==='feed'){
-    body=S.feeds[k].map(f=>{
-      let cls={mission:'',national:'bc-national',hacker:'bc-hacker',yuta:'bc-yuta',sys:'bc-yuta',seal:'bc-seal',whisper:'bc-yuta',submit:'bc-national',vote:'bc-seal'}[f.kind]||'';
-      let actions='';
-      if(f.kind==='mission'&&f.id){
-        const st=S.missions[f.id];
-        actions=`<div class="c-actions">${st==='open'?`<button class="btn" onclick="report('${f.id}')">達成を報告</button>`:st==='reported'?`<button class="btn ghost done">講師の確認待ち…</button>`:`<button class="btn done">承認済み ✓</button>`}</div>`;
-      }
-      if(f.kind==='whisper'){
-        const st=S.whispers[k];
-        actions = st==='sent'?`<div class="c-actions"><button class="btn" onclick="whisperAns('${k}','accepted')">受諾する</button><button class="btn ghost" onclick="whisperAns('${k}','declined')">拒否する</button></div>`
-          : st==='accepted'?`<div class="c-actions"><button class="btn done">取引成立──情報は別途届きます</button></div>`
-          :`<div class="c-actions"><button class="btn ghost done">拒否した。──「賢明です。……本当に?」</button></div>`;
-      }
-      if(f.kind==='submit'){
-        const cur=male?S.confession[k]:S.muse[k];
-        actions='<div class="pick">'+ORDER.filter(x=>x!==k).map(x=>`<button class="${cur===x?'sel':''}" onclick="${male?'pickConf':'pickMuse'}('${k}','${x}')">${CHARS[x].name.split(' ')[1]}</button>`).join('')+'</div>'
-          +(!male?`<div class="c-pt" style="margin-top:8px">花を渡す(任意・一人だけ):</div><div class="pick">`+ORDER.filter(x=>['A','C','E'].includes(x)).map(x=>`<button class="${S.flower[k]===x?'sel':''}" onclick="pickFlower('${k}','${x}')">${CHARS[x].name.split(' ')[1]}</button>`).join('')+'</div>':'');
-      }
-      if(f.kind==='vote'){
-        actions='<div class="pick">'+ORDER.filter(x=>x!==k).map(x=>`<button class="${S.votes[k]===x?'sel':''}" onclick="pickVote('${k}','${x}')">${CHARS[x].name.split(' ')[1]}</button>`).join('')+'</div>'+(S.votes[k]?'<div class="c-pt">投票を受理しました。判定は、告白の後に。</div>':'');
-      }
-      return `<div class="card ${cls}"><span class="c-tag">${f.tag}</span>${f.title?`<div class="c-title">${f.title}</div>`:''}<div class="c-text">${esc(f.text)}</div>${f.pt?`<div class="c-pt">評価 ${f.pt}</div>`:''}${actions}</div>`;
-    }).join('') || '<div class="card bc-yuta"><span class="c-tag">YUTA MORIYAMA</span><div class="c-text">開講を待機しています。あなたの感情は、まだ記録されていません。</div></div>';
-  }
-  if(S.tab==='compat'){
-    body='<div class="card"><span class="c-tag">COMPATIBILITY ── 相性モニター(常時演算)</span>'+ORDER.filter(x=>x!==k).map(x=>{
-      const err=(x==='F');
-      const v=COMPAT[k][x];
-      return `<div class="compat-row"><span class="cn">${CHARS[x].name.split(' ')[1]}</span><div class="compat-bar"><i style="width:${err?0:v}%"></i></div><span class="compat-val ${err?'err':''}">${err?'演算不能':v+'%'}</span></div>`;
-    }).join('')+'<div class="c-pt" style="color:#5A9E94">※数値は最新の観測に基づき変動します。</div></div>';
-  }
-  if(S.tab==='evidence'){
-    body=EVIDENCE.map(e=>{
-      const un=S.evidence.includes(e.no);
-      return `<div class="ev ${un?'':'locked'}"><span class="e-no">${e.no} ${un?'── 解禁済':'── 未解禁'}</span><div class="e-title">${un?e.title:'████████'}</div><div class="e-text">${un?esc(e.text):'現地観測ポイントで解禁されます。'}</div></div>`;
-    }).join('');
-  }
-  if(S.tab==='secret'){
-    body=`<div class="sec-block"><span class="s-label">ROLE ── 役職</span><p><b>${ch.role}</b></p></div>
-    <div class="sec-block"><span class="s-label">WIN ── 勝利条件(秘匿)</span><p>${ch.win}</p></div>`
-    +ch.secrets.map((s,i)=>`<div class="sec-block"><span class="s-label">SECRET 0${i+1}</span><p>${esc(s)}</p></div>`).join('')
-    +(k==='B'&&S.awakened?`<div class="sec-block" style="border-color:var(--seal)"><span class="s-label">▮ 機密解除 ── 追加任務</span><p>${esc(SCRIPTS.awaken)}</p></div>`:'');
-  }
-  document.getElementById('playerwrap').innerHTML=`
-  <div class="phone ${S.shutdown?'shutdown':''}">
-    <div class="p-head">
-      <div class="p-sys"><span class="dot"></span>国家恋愛適正評価システム ── YUTA MORIYAMA ▮ ${S.shutdown?'OFFLINE':'観測中'}</div>
-      <div class="p-name">${S.shutdown?'(あなたの名前)':ch.name}<small>${ch.kana}</small></div>
-      <div class="p-phase">${PHASES[S.phase]}</div>
-    </div>
-    <div class="p-body">${body}</div>
-    <div class="p-tabs">
-      ${[['feed','指令'],['compat','相性'],['evidence','証拠'],['secret','秘匿']].map(([t,l])=>`<button class="${S.tab===t?'on':''}" onclick="setTab('${t}')">${l}${t==='feed'&&S.badge[k]&&S.tab!=='feed'?`<span class="bdg">${S.badge[k]}</span>`:''}</button>`).join('')}
-    </div>
-    <div id="blackout" class="${S.blackout?'on':''}">
-      <div class="bo-title">《 通 信 途 絶 》</div>
-      <div class="bo-sub">感情観測特区の管制が失われました。<br>復旧の見込み:不明。<br><br>──次に何をするかは、あなたたちが決めてください。</div>
-    </div>
-  </div>`;
-  if(S.tab==='feed')S.badge[k]=0;
-}
-
-function renderGM(){
-  const tally=t=>{const c={};Object.values(t).forEach(v=>c[v]=(c[v]||0)+1);return ORDER.filter(x=>c[x]).map(x=>`${CHARS[x].name.split(' ')[1]} <b>${c[x]}</b>`).join(' ／ ')||'──';};
-  const queue=Object.entries(S.missions).filter(([,v])=>v==='reported');
-  document.getElementById('gmwrap').innerHTML=`
-  <div class="gm-h">GMコンソール ── 常夏の狼</div>
-  <div class="gm-sub">RUN OF SHOW ── 4班 ／ 全裁定はログに記録されます</div>
-
-  <div class="gm-panel"><h3 class="teal">フェーズ進行(共通の幹)</h3>
-    <div class="steps">${PHASES.map((p,i)=>`<button class="${i===S.phase?'now':i<S.phase?'past':''}" onclick="setPhase(${i})">${p}</button>`).join('')}</div>
-    <div class="tally">フェーズ移行で該当ミッション・証拠が自動配信されます。枝の演出は下のトリガーで手動発火。</div>
+  <h3>正史年表(太字=プレイヤー開示行)</h3>
+  <div class="chrono">
+    <div class="cr"><div class="yr">2010年代</div><div class="ev">マッチングアプリが恋愛の主流インフラになる。「出会い」はこの時点ですでに、アルゴリズムの提案業務だった。<span class="note">〔実在アンカー〕</span></div></div>
+    <div class="cr"><div class="yr">2021</div><div class="ev">婚姻数、戦後初の50万組割れ。<span class="note">〔実在アンカー:50.1万組〕</span>国は「出会いの数」の問題だと診断した。──本当の病巣は「失敗の許容量」だったのに。</div></div>
+    <div class="cr"><div class="yr">2024</div><div class="ev"><b>自治体AIマッチング元年。</b>東京都が官製マッチングアプリを先行導入。<span class="note">〔実在アンカー〕</span>本作世界ではこれが全国展開し、マイナンバー連携の「政府公認相性証明」へ発展する。若者は熱狂も反発もせず、ただ便利に使った。</div></div>
+    <div class="cr"><div class="yr">2026</div><div class="ev">合計特殊出生率、公表値1.02。AIパートナー(常時接続型音声AI)の利用者が20代の3割を超える。「生身の恋愛はコスパとリスクの塊」という言説が、揶揄ではなく生活の知恵として定着し始める。</div></div>
+    <div class="cr pivot"><div class="yr">2028</div><div class="ev"><b>「0.89ショック」。</b>出生率0.89。20代調査で61%が「恋愛は人生に不要」と回答。恋愛代替産業(AIパートナー・感情サブスク・失恋回避保険)の市場規模3.4兆円。恋愛は「非効率」を経て、ついに「リスク」と分類された。──同年、地方で相次いだ若年孤独死の報道が、世論の底を静かに変える。</div></div>
+    <div class="cr"><div class="yr">2029</div><div class="ev"><b>恋愛保護法案、国会提出→廃案。</b>「国家が感情に介入するのは幸福追求権(憲法13条)の侵害」──違憲論争で世論は真っ二つに割れた。廃案の夜、提出側の官僚が残した答弁が後に有名になる:「我々は恋愛を強制したいのではない。<em>恋愛が可能な心を、絶滅から保護したい</em>のです」。</div></div>
+    <div class="cr pivot"><div class="yr">2030</div><div class="ev"><b>修正・恋愛保護法、可決(賛成217/反対216)。</b>1票差。成立の代償として大幅な骨抜き修正が入った──<b>①5年の時限立法</b>(2035年に効果検証のうえ存廃判断) <b>②免除規定</b>(信仰・性的指向・医療的理由等による適用除外) <b>③「成立」の定義は相互の合意宣言のみ</b>(交際実態・性愛の強制ではない)。内閣府に恋愛適正評価室を新設。同時に違憲訴訟が提起され、<em>現在も最高裁に係属中</em>。この国は、法的にグレーなまま走っている。</div></div>
+    <div class="cr"><div class="yr">2031</div><div class="ev"><b>大学必修科目「恋愛実践論」開講(第1期生)。</b>国内キャンパスで実施。──そして初年度に制度は早速裏切られる。単位のための<b>偽装カップル</b>が横行し、「契約恋人」を斡旋する闇業者<b>「アリバイ屋」</b>が摘発される。さらに1期生の心理被害(過剰な同調圧力・成立できなかった学生への中傷)が国会で追及され、制度は存続の危機に立つ。</div></div>
+    <div class="cr"><div class="yr">2032</div><div class="ev"><b>制度大改革。</b>①偽装検出のため<b>「真実性評価」を導入──観察者(オオカミ)制度の起源</b>。恋愛詐欺・感情偽装を見抜く訓練という建前で、評価室の観察者が受講班に潜入する。②国内での常時感情センシングは個人情報保護法と世論の壁に阻まれ、<b>実習は国外へ</b>。日比二国間協定により、セブ島に「感情観測特区」設置(下記)。③同年、反対運動「恋愛管理反対同盟」のデモが最高潮に達し、その後<span class="redact">主導者らへの司法取引を通じて評価室が運動の一部を「演出部隊」として吸収する。取り込まれなかった残党は地下化し、本物の自由恋愛推進派として現在も活動している──試験に紛れ込む偽物(国家の演出)と、どこかにいる本物。この二重性がスピンオフの最大の鉱脈である</span>。2期生から海外実習開始。</div></div>
+    <div class="cr pivot"><div class="yr">2033</div><div class="ev"><b>現在。第3期生。</b>時限立法の失効まで2年、最高裁判決を年内に控える。評価室にとってこの期の実習は「制度が人間を回復させた」証拠を残す最後の機会に近い──<em>本作の試験に懸かる国家側の重圧は、ここから来ている</em>。YUTA MORIYAMA運用2年目。</div></div>
   </div>
 
-  <div class="gm-grid">
-    <div>
-      <div class="gm-panel"><h3>放送・演出トリガー(枝)</h3>
-        <div class="gm-row"><span class="lbl">放送</span><button class="btn" onclick="gmBroadcast('national')">国家放送</button><button class="btn red" onclick="gmBroadcast('hacker')">推進派ハック</button></div>
-        <div class="gm-row"><span class="lbl">証拠解禁</span>${EVIDENCE.map(e=>`<button class="btn ghost ${S.evidence.includes(e.no)?'done':''}" onclick="gmEvidence('${e.no}')">${e.no}</button>`).join('')}</div>
-        <div class="gm-row"><span class="lbl">ブラックアウト</span><button class="btn red" onclick="gmBlackout(true)">開始(25分)</button><button class="btn" onclick="gmBlackout(false)">復旧</button></div>
-        <div class="gm-row"><span class="lbl">中盤覚醒</span><button class="btn red ${S.awakened?'done':''}" onclick="gmAwaken()">優香の器へ任務通知</button></div>
-      </div>
-      <div class="gm-panel"><h3>囁き(第三勢力)・個人演出</h3>
-        <div class="gm-row"><span class="lbl">囁き送信</span>${ORDER.map(k=>`<button class="btn ghost ${S.whispers[k]?'done':''}" onclick="gmWhisper('${k}')">${CHARS[k].name.split(' ')[1]}</button>`).join('')}</div>
-        <div class="tally" style="margin:6px 0 10px">回答:${ORDER.filter(k=>S.whispers[k]&&S.whispers[k]!=='sent').map(k=>`${CHARS[k].name.split(' ')[1]}=${S.whispers[k]==='accepted'?'受諾':'拒否'}`).join(' ／ ')||'──'}</div>
-        <div class="gm-row"><span class="lbl">モノローグ</span>${ORDER.map(k=>`<button class="btn ghost" onclick="gmMono('${k}')">${CHARS[k].name.split(' ')[1]}</button>`).join('')}</div>
-        <div class="gm-row"><span class="lbl">回想シーン</span><button class="btn ghost" onclick="gmFlash(['E','F'])">瞬×舞花(あの夜)</button><button class="btn ghost" onclick="gmFlash(['A','C'])">翔太×仁志</button><button class="btn ghost" onclick="gmFlash(['A','D'])">翔太×さくら</button></div>
-      </div>
-      <div class="gm-panel"><h3>開示シーケンス(⑦・順序厳守)</h3>
-        <div class="gm-row"><button class="btn" onclick="gmReveal(1)">一段目:人狼</button><button class="btn red" onclick="gmReveal(2)">二段目:観察者</button><button class="btn" onclick="gmReveal(3)">三段目:全員卒業</button></div>
-        <div class="gm-row"><button class="btn" onclick="gmReveal(4)">終奏:YUTAの独白(件数自動差込)</button><button class="btn ghost" onclick="gmReveal(5)">シャットダウン(デロール)</button></div>
-      </div>
-    </div>
-    <div>
-      <div class="gm-panel"><h3 class="teal">提出状況(秘匿)</h3>
-        <div class="tally">告白先(男子):${ORDER.filter(x=>['A','C','E'].includes(x)).map(k=>`${CHARS[k].name.split(' ')[1]}→${S.confession[k]?CHARS[S.confession[k]].name.split(' ')[1]:'─'}`).join(' ／ ')}</div>
-        <div class="tally">想い人(女子):${ORDER.filter(x=>['B','D','F'].includes(x)).map(k=>`${CHARS[k].name.split(' ')[1]}→${S.muse[k]?CHARS[S.muse[k]].name.split(' ')[1]:'─'}`).join(' ／ ')}</div>
-        <div class="tally">花:${ORDER.filter(x=>['B','D','F'].includes(x)).map(k=>`${CHARS[k].name.split(' ')[1]}→${S.flower[k]?CHARS[S.flower[k]].name.split(' ')[1]:'─'}`).join(' ／ ')}</div>
-        <div class="tally" style="margin-top:8px">投票集計:${tally(S.votes)}</div>
-        <div class="tally" style="margin-top:8px;color:#8FA0BE">一致判定:${ORDER.filter(x=>['A','C','E'].includes(x)).filter(k=>S.confession[k]&&S.muse[S.confession[k]]===k).map(k=>CHARS[k].name.split(' ')[1]+' ⇄ '+CHARS[S.confession[k]].name.split(' ')[1]+' 成立').join(' ／ ')||'成立ペアなし(未提出含む)'}</div>
-      </div>
-      <div class="gm-panel"><h3 class="teal">達成報告 ── 承認キュー</h3>
-        ${queue.length?queue.map(([id])=>`<div class="queue-item"><span>${id} の達成報告</span><button class="btn" onclick="gmApprove('${id}')">承認</button></div>`).join(''):'<div class="tally">承認待ちはありません。</div>'}
-      </div>
-      <div class="gm-panel"><h3 class="teal">gm_log ── 裁定ログ(次回改善の資産)</h3>
-        <div class="gmlog">${S.log.map(l=>`<div>${l}</div>`).join('')||'──'}</div>
-      </div>
-    </div>
-  </div>`;
-}
-setRole('B');
+  <h3>恋愛保護法 ── 条文骨子(第二層)</h3>
+  <table>
+    <tr><th style="width:24%">条項</th><th>骨子と、現場で生まれた歪み</th></tr>
+    <tr><td><b>第1条(目的)</b></td><td>「恋愛関係を形成しうる情緒的能力の保護および涵養」。<em>恋愛の強制ではなく能力の保護</em>という建て付けが、合憲論の生命線。</td></tr>
+    <tr><td><b>第4条(必修化)</b></td><td>大学等の卒業要件に「恋愛実践論」を追加。<b>歪み:</b>就活市場が先回りし、主要企業が「単位取得見込み」を事実上の選考条件化。法は内定を人質に取っていないが、市場が人質に取った。</td></tr>
+    <tr><td><b>第7条(免除)</b></td><td>信仰・性的指向・無性愛・医療的理由等による免除申請。<b>歪み:</b>免除者への「逃げ切り」中傷と、逆に免除を偽装する「第7条ブローカー」が出現。</td></tr>
+    <tr><td><b>第12条(成立の定義)</b></td><td>成立=最終審査における相互の合意宣言のみ。交際の実態・継続・性愛は一切問わない。<b>歪み:</b>ゆえに偽装が容易で、真実性評価(オオカミ)が要請された。</td></tr>
+    <tr><td><b>附則(時限)</b></td><td>2035年失効。効果検証は出生率ではなく<em>「情緒的関与指標」</em>(評価室が設計した観測値)で行う──つまり検証者と被検証者が同一という、官僚制の古典的な病を抱えている。</td></tr>
+  </table>
+
+  <h3>感情観測特区・セブ ── なぜ国外なのか(第二層)</h3>
+  <ul class="plain">
+    <li><b>法の隙間</b> ── 国内では常時感情センシング(音声・心拍・視線ログ)が個人情報保護法とパブコメの猛反発で不可能。国外特区なら「参加者の包括同意」一枚で走れる。国家は自国で許されない観測を、協定でよその島に持ち出した──この後ろめたさは評価室職員の口の重さとして演出に使える。</li>
+    <li><b>なぜセブか</b> ── 2020年代に栄えた日本人向け語学留学産業が斜陽化し、寮・教室・送迎網がまるごと転用可能だった。若い人口、英語圏、時差1時間、そして「日本の日常から物理的に切断される」こと自体が観測条件として好都合。</li>
+    <li><b>現地との関係</b> ── 特区は現地雇用を生む一方、「日本人は恋愛もアウトソースするのか」という冷笑が地元紙に載る。ジプニー運転手たちは試験の存在を薄々知っていて、参加者を「ラブ・スチューデント」と呼ぶ。<span class="note">(現地NPCの世間話としてGMが使える質感)</span></li>
+  </ul>
+
+  <h3>ことばの地層 ── 用語集(第二層・会話の質感用)</h3>
+  <table>
+    <tr><th style="width:22%">語</th><th>意味</th></tr>
+    <tr><td><b>生身勢(なまみぜい)</b></td><td>AIを介さず恋愛する人々への蔑称。当人たちが誇りとして自称に転用した(言葉の奪還)。</td></tr>
+    <tr><td><b>未登録派</b></td><td>政府AIマッチング非登録者。思想的少数派で、就活・賃貸審査で不利になるという都市伝説がある(半分本当)。</td></tr>
+    <tr><td><b>数値婚</b></td><td>相性値90%以上のみで成立した結婚。離婚率は通常婚と変わらないというデータを、国は公表していない。</td></tr>
+    <tr><td><b>アリバイ屋</b></td><td>単位・世間体のための契約恋人代行業。2031年に摘発されたが、形を変えて生き残っている。</td></tr>
+    <tr><td><b>0.89</b></td><td>2028年の出生率。数字だけで通じる時代の傷。「おまえ0.89世代だろ」のように世代論の符牒になった。</td></tr>
+    <tr><td><b>リグレット保険</b></td><td>失恋時に見舞金が出る民間保険。恋愛を「保険がかけられるリスク」に変換した象徴として、推進派が最も憎む商品。</td></tr>
+  </table>
+
+  <h3>YUTA MORIYAMA ── 名前の由来(第二層/一部第三層)</h3>
+  <p>国家恋愛AIの中核モデルは、匿名の統計データではなく、<b>ひとりの人間の完全な感情記録</b>の上に建っている。森山裕太(1999–2029)──余命宣告を受けた青年が、恋人との日々を含む人生の全ログ(音声・日記・生体データ)を研究機関に寄贈した「全量感情ログ提供第一号」である。国はこれを美談として広報し、モデルに彼の名を冠した。<em>何百万件の学習の底に、たったひとりの、死にゆく男の恋が眠っている</em>──YUTAが「予測不能な恋」を渇望する理由(第7章・終奏)は、仕様ではなく出自である。</p>
+  <p><span class="redact">第三層:裕太の恋人だった女性・小野寺環(おのでら たまき)は寄贈に同意しておらず、「彼の恋は国家の教材ではない」と削除請求訴訟を続けている。評価室はこの訴訟を最高裁の違憲判断と並ぶ制度リスクと見なし、報道を抑えている。──スピンオフ最重要人物。彼女がYUTAと対話する日が来るのか、が第三勢力の物語の最終到達点になりうる</span> <span class="redact-hint">◀ タップで開示</span></p>
+
+  <h3>スピンオフシード(第三層)</h3>
+  <table>
+    <tr><th style="width:30%">作品シード</th><th>核となる問い</th></tr>
+    <tr><td><b>『全量』</b>── 森山裕太と小野寺環、2029年</td><td>愛した日々をデータとして残すことは、愛の延命か、冒涜か。</td></tr>
+    <tr><td><b>『アリバイ屋』</b>── 2031年、契約恋人業者の男</td><td>偽装の恋を売る男が、偽装できない感情に出会ったら。1期生スキャンダルの内側。</td></tr>
+    <tr><td><b>『217』</b>── 恋愛保護法、可決前夜の国会</td><td>1票差の217人目。「恋愛が可能な心を絶滅から保護したい」と答弁した官僚の、家に帰れば誰もいない生活。</td></tr>
+    <tr><td><b>『残党』</b>── 本物の自由恋愛推進派</td><td>仲間が国家の役者に転んだ後も地下で叫び続ける者たち。本作の試験に、彼らが本当に割り込んで来る回があってもいい(イベント上位回の特別演出)。</td></tr>
+    <tr><td><b>『観察者たち』</b>── 評価室・オオカミ養成課程</td><td>「恋愛をしない」と判定された若者が、恋愛を管理する側に採用される皮肉。優香スロットの前日譚。</td></tr>
+    <tr><td><b>『ラブ・スチューデント』</b>── 特区で働くセブの青年</td><td>恋愛をアウトソースしに来る日本人を送迎する側から見た、この制度の滑稽さと切なさ。</td></tr>
+  </table>
+  <p class="note">本編の各キャラ「恋愛履歴データ」(第6章)は、すべてこの年表上の座標を持つ──優香の98%失恋は2031年(法施行の年)、舞花の非常階段は2028年(0.89ショックの年)。スピンオフと本編は同じ時間軸を共有する。</p>
+</section>
+
+<!-- ================= 02 世界観設定 ================= -->
+<section id="sec2">
+  <div class="eyebrow">CHAPTER 02 ── WORLD</div>
+  <h2>世界観設定 ── 制度・機関・AI</h2>
+  <div class="h2note">世界観が構築されているから細部が「後付けではなく、にじみ出る」。分岐やアドリブはすべて本章から演繹すること。</div>
+
+  <h3>必修科目「恋愛実践論」シラバス(学生用・抜粋)</h3>
+  <table>
+    <tr><th style="width:32%">項目</th><th>内容</th></tr>
+    <tr><td><b>開講区分</b></td><td>4年次・春学期(集中講義) ── 4単位・卒業必須</td></tr>
+    <tr><td><b>担当</b></td><td>内閣府 恋愛適正評価室・派遣講師</td></tr>
+    <tr><td><b>会場</b></td><td>セブ島感情観測特区(フィリピン)</td></tr>
+    <tr><td><b>合格条件</b></td><td>最終審査にて双方の合意に基づき<b>カップルが成立していること</b></td></tr>
+    <tr><td><b>不合格の代償</b></td><td>卒業保留(留年)。主要企業への内定はすべて白紙。キャリア適性評価に大幅減点</td></tr>
+    <tr><td><b>成績評価</b></td><td>カップル成立状況 60% ／ 感情負荷耐性 20% ／ 真実性評価(オオカミを正しく認識した上で自己の決断を下したか) 20%</td></tr>
+    <tr><td><b>注意事項</b></td><td>講義中の言動はすべて内閣府サーバーへ記録され、次世代恋愛アルゴリズムのアップデートに使用される</td></tr>
+  </table>
+  <p class="note">※印刷版シラバスの余白には、推進派ハッカーの赤ペン殴り書きを演出として入れる──「騙されるな。この単位と引き換えに、君たちは心を売っているんだぞ！」</p>
+
+  <h3>学習型AI『YUTA MORIYAMA』</h3>
+  <p>本演習の管制AI。班別行動において、参加者に自由な選択は必要ない。目的地、食事、誰と隣に座り何を語らうか──そのすべてを演算し、「最も価値ある経験」として提示する。<em>本作ではプレイヤー全員のスマホに専用アプリとして常駐し、全ミッション・全放送・相性スコアがこのAIの声として届く。</em>運営からのメタ連絡は存在しない。すべてが世界内の通信である。<br>──なお、彼が「学習型」であることの意味を、評価室の誰も真剣には考えていない。</p>
+  <div class="sysvoice">ようこそ、未来の修学旅行へ。これより始まる班別自由行動において、諸君に自由な選択は必要ありません。目的地、食事、そして誰と隣に座り、何を語らうか──そのすべては、最新鋭の最適化AI『YUTA MORIYAMA』によって演算され、諸君にとって『最も価値ある経験』として提示されます。</div>
+
+  <h3>観察者 ──「オオカミ」制度</h3>
+  <ul class="plain">
+    <li>各班に1名、内閣府「恋愛適正評価室」から極秘派遣された観察者(通称オオカミ)が潜む。</li>
+    <li>任務は学生たちの感情の動きを観察・記録し、「恋愛実践論」をより質の高いプログラムへ修正すること。若者が恋愛詐欺や感情操作に惑わされないよう、<b>あえて試験の中で裏切りを仕掛ける</b>。</li>
+    <li>オオカミは恋愛をしない。「恋愛をしない(できない)」と国家に判定された若者が、逆に「恋愛を管理する者」としてスカウトされる。</li>
+    <li>正体が露見した場合、諜報員としての役割は剥奪される。ゆえにオオカミは決してバレてはならない。</li>
+  </ul>
+
+  <h3 class="seal">自由恋愛推進派(表向きは国家の敵)</h3>
+  <p>試験の最中に通信へ割り込む謎の勢力。「恋は自由であるべきだ」「国家が管理する感情など、恋ではない」と叫び、国家の裏の意図を暴こうとする。</p>
+  <div class="hackvoice">4班の諸君、聞こえるか。我々は自由恋愛推進派だ。国家は君たちを数字でしか見ていない。だが、我々は知っている。君たちの瞳に宿る光を、震える手のぬくもりを。単位なんてクソ食らえだ。相性数値なんてゴミ箱へ捨てろ。君の心が『この人だ』と叫ぶ相手を、自分の手で選び取れ。──その瞬間、君たちは初めて、国家の家畜ではなく『人間』になる。</div>
+  <p>これに対し国家は即座にシステム警告で応酬する。この<b>二つの声の綱引き</b>が、周遊中のプレイヤーの感情を終始揺さぶり続ける。</p>
+  <div class="sysvoice">《システム警告:不適切な通信を検知しました》正体不明の勢力による「感傷的で無責任な扇動」に惑わされないでください。彼らが説く「自由な恋愛」の先に待っているのは、かつての日本が経験した「終わりのない傷つけ合い」と「少子化による国家の衰退」だけです。単位こそが社会のパスポートです。オオカミを排除し、義務を遂行しなさい。</div>
+  <p class="note">▶ 推進派の正体はGM機密(第7章)。この対立構造自体が仕掛けである。</p>
+</section>
+
+<!-- ================= 03 ストーリー ================= -->
+<section id="sec3">
+  <div class="eyebrow">CHAPTER 03 ── STORY</div>
+  <h2>ストーリー ── 卒業試験、最終日</h2>
+  <div class="h2note">プレイヤーが体験する物語の幹。結末の分岐条件は第7章(GM機密)。</div>
+
+  <h3>あらすじ</h3>
+  <p>恋愛が必修化された2033年。同じゼミに所属する男女6人が、卒業試験の舞台・セブ島に降り立つ。誰も恋人はいない。合理主義者。恋愛不信。AI恋愛依存者。過去に傷を持つ者。恋を知らない者。そして、恋を諦めた者。</p>
+  <p>彼らはAI『YUTA MORIYAMA』の演算に従い、南国の街を巡りながらミッションを課される──二人きりで時間を過ごせ。相手の過去を開示せよ。嘘を見抜け。自分の弱さを告白せよ。AIを使わずに選択せよ。感情は揺れ、疑念は生まれ、距離は縮まり、そして壊れる。</p>
+  <p>だが、この試験にはもう一つの仕掛けがある。<em>6人の中に一人、"オオカミ"がいる。</em>あなたが気になったあの人は、「心」で動いているのか。それとも「任務」であなたを騙しているのか。その不確実性を乗り越え、それでも相手を選ぶ「決断」──夕暮れのサンペドロ要塞で、本気の告白が行われる。</p>
+
+  <h3>物語の問い</h3>
+  <p style="font-family:'Shippori Mincho',serif;font-size:17px;letter-spacing:.06em">六人は、本当に誰かを選ぶのか。それとも、誰も選ばないのか。<br>卒業とは、恋をすることなのか。それとも、自分を知ることなのか。</p>
+
+  <h3>幕構成</h3>
+  <div class="phase"><div class="ph-time">第一幕</div><div class="ph-body"><b>召集 ── タマリバ</b>キャラブック読み込み・ルール説明・AI起動。国家の管理下で試験が始まる。全員がまだ「単位のため」に動いている。</div></div>
+  <div class="phase"><div class="ph-time">第二幕</div><div class="ph-body"><b>周遊 ── セブの街</b>アヤラモール、オスメニアサークル。ミッションと証拠カードが疑心暗鬼を育て、推進派の割り込み放送が「本気」を焚きつける。三角関係が動き出す。</div></div>
+  <div class="phase"><div class="ph-time">第三幕</div><div class="ph-body"><b>審判 ── サンペドロ要塞</b>オオカミ投票、直後に告白。疑いを抱えたまま、それでも選べるか。物語の緊張のピーク。</div></div>
+  <div class="phase"><div class="ph-time">終幕</div><div class="ph-body"><b>開示 ── タマリバ</b>二段の真相開示と、最後にもう一つの声(第7章)。国家の真の目的が明かされ、システムはシャットダウンする。「──Good Luck, Lovers.」</div></div>
+</section>
+
+<!-- ================= 04 ゲーム全体設計 ================= -->
+<section id="sec4">
+  <div class="eyebrow">CHAPTER 04 ── GAME DESIGN</div>
+  <h2>ゲーム全体設計 ── LARP×マダミスの三層構造</h2>
+  <div class="h2note">「ポイントのために動く自分」に飽きた瞬間、本気で選び始める──テーマとメカニクスを一致させるための設計。</div>
+
+  <h3>三層構造</h3>
+  <table>
+    <tr><th style="width:20%">層</th><th style="width:40%">担うもの</th><th>主な装置</th></tr>
+    <tr><td><b>LARP層(身体)</b></td><td>セブの街を実際に歩き、本物の海と夕陽の前で告白する体験</td><td>周遊ルート・ツーショットタイム・花ギミック・名札とアイテム</td></tr>
+    <tr><td><b>マダミス層(情報)</b></td><td>秘匿情報の経済。誰がオオカミかを証拠から推理する</td><td>各キャラの秘密×3・証拠カード・投票</td></tr>
+    <tr><td><b>感情層(物語)</b></td><td>役と実感情の混線(bleed)を意図的に起こし、安全に着地させる</td><td>YUTA MORIYAMAアプリ・分岐エンディング・デロール儀式</td></tr>
+  </table>
+
+  <h3>オオカミの二層構造(本作の核)</h3>
+  <p>本作のオオカミは<em>ゲーム層と物語層で二重化</em>されている。</p>
+  <ul class="plain">
+    <li><b>ゲーム上の人狼(投票対象)</b>= F女・神宮寺舞花。恋愛を成立させない攪乱役。証拠カードはすべて彼女を指す。プレイヤーは彼女を推理し、投票で吊ることができる。</li>
+    <li><b>物語上のオオカミ(国家の観察者)</b>= <span class="redact">B女・山口優香。証拠からは辿り着けない、脚本上の二段オチ。投票でF女を当てて満足した直後、国家通達が全端末に割り込み「真の観察者」を暴露する。「疑う」というゲーム行為そのものが国家の仕掛けだったと明かされる</span> <span class="redact-hint">◀ GM機密・タップで開示</span></li>
+  </ul>
+  <p>これによりマダミスとしての「解ける真相」と、物語としての「裏切られる真相」が両立する。詳細な開示手順は第7章。</p>
+
+  <h3>情報構造 ── 秘密と証拠カードの経済</h3>
+  <p>各キャラクターは<b>秘密を3つ</b>持つ(①自分の恋愛に関わる恥ずかしい秘密 ②他人について知っている情報 ③人狼推理に繋がる断片)。エリアミッションのクリア報酬として<b>証拠カード</b>がアプリ内で解禁され、恋愛の疑心暗鬼と人狼推理が同じ証拠で駆動する。</p>
+  <table>
+    <tr><th style="width:14%">No.</th><th style="width:22%">解禁場所</th><th>証拠カード(全員に公開されるもの)</th></tr>
+    <tr><td>E-01</td><td>タマリバ</td><td><b>受講者名簿の断片</b> ── 6人のうち1人の欄に「単位:既得」の印字。誰の欄かは破れて読めない</td></tr>
+    <tr><td>E-02</td><td>アヤラモール</td><td><b>相性診断ログ</b> ── ある女子受講者の全メンバー相性値が「演算不能」と表示された記録</td></tr>
+    <tr><td>E-03</td><td>オスメニアサークル</td><td><b>音声記録の書き起こし</b> ── 「絶対に、成立なんてさせない」という女性の独り言。録音者の署名はD</td></tr>
+    <tr><td>E-04</td><td>サンペドロ要塞(投票直前)</td><td><b>評価室の内部メモ</b> ── 「本班の観察対象:恋愛経験豊富だが本気にならないと決めた個体」</td></tr>
+  </table>
+  <p class="note">※E-01〜04はすべてF女を指す設計(単位既得=試験に合格する必要がない/演算不能/成立させない/本気にならない個体)。ミスリードとしてE男の「観察メモ」(実は創作ノート)を個人秘密側に配置し、E男に疑いが分散するよう調整する。</p>
+
+  <div class="callout"><span class="co-label">運用ルール ── 勝利条件の秘匿</span>
+  勝利条件シートは<b>完全秘匿</b>。「A男がB/D/Fに告白すると満点」型の条件は行動から役職が逆算されるため廃止し、称号(演出)へ移動済み。条件の開示・匂わせは自由(ブラフ可)だが、アプリ画面の見せ合いは禁止。</div>
+
+  <h3 class="sea">LARP設計 ── 移動時間もプレイ時間</h3>
+  <ul class="plain">
+    <li><b>ジプニー座席指定</b> ── 移動のたびAIが「最適隣席」を演算・指定。移動そのものが強制ツーショットタイムになる。</li>
+    <li><b>移動中ミッション</b> ── 「隣の相手に、過去いちばん傷ついた恋の話を聞け」等がアプリに届く。待ち時間・移動時間=最大の没入リークを、最大の関係進行時間に反転させる。</li>
+    <li><b>花ギミック(女子側の能動権)</b> ── 告白フェーズ前、女子は花(またはミサンガ)を<b>一人にだけ</b>渡せる。渡された男子は脈ありと錯覚するが、人狼のブラフかもしれない。三角関係を物理アイテムで可視化する。感情表現は物理、情報と監視はデジタル、という役割分担。</li>
+    <li><b>没入維持</b> ── 本名呼び禁止(違反はチーム減点)・SNS通知オフ・名札(キャラ名/学部)・ルート設計で雑音を遮断・キャラ矛盾を防ぐためミッションには常に選択肢を複数用意。</li>
+  </ul>
+
+  <h3 class="sea">本編LARPギミック五種 ── 「自分の物語を生きている」感覚の装置</h3>
+  <table>
+    <tr><th style="width:24%">ギミック</th><th>内容</th></tr>
+    <tr><td><b>① AIブラックアウト</b><br><span class="note">周遊II・25分間</span></td><td>全端末が突然沈黙する。「《通信途絶》感情観測特区の管制が失われました」──ミッションも指示も相性値も来ない25分間。次に何をするかを、初めて自分たちで決めなければならない。<em>テーマ(AIを使わずに選択せよ)をプレイヤーの身体に直接体験させる</em>本作最大の仕掛け。実際の回線障害も「演出でした」に回収できる運用保険を兼ねる。復旧時、YUTAが一言で刺す──「観測を再開します。空白の25分間、あなたは誰の名前を考えていましたか」</td></tr>
+    <tr><td><b>② モノローグタイム</b></td><td>引率講師Gが肩を叩いた者は、その場で内心を声に出して独白する。他プレイヤーは「聞こえていない」約束。マダミスには不可能な、LARPだけができる感情の可視化。翔太役が優香役の前で言葉に詰まった直後に叩くのがGMの腕の見せ所。</td></tr>
+    <tr><td><b>③ 回想シーン<br>(ブラックボックス)</b></td><td>周遊中の待ち時間に、GM指定でペアが「二人の過去の場面」を1分間だけ即興再演する。ワークショップで自作した過去(後述)がここで舞台化され、書き割りだった設定が本人の傷として身体に入る。例:舞花スロットが振られた夜を、目撃者である瞬スロットと再演する。</td></tr>
+    <tr><td><b>④ 大切なもの<br>(持参アーティファクト)</b></td><td>キャラメイク時に「あなたのキャラが捨てられずにいる物」を実物で1つ持参させる(手紙・キーホルダー・何でも)。ツーショットミッション「相手の"大切なもの"の物語を聞き出せ」で必ず開示機会が来る。物に宿った自作の物語は、口先の設定より強い。</td></tr>
+    <tr><td><b>⑤ 告白の作法<br>(儀式化)</b></td><td>告白は、相性値が印字された<b>学生証(物理カード)を相手の目の前で破ってから</b>言葉にする。数値を自分の手で破壊してから告白する──テーマの身体化。夕陽のサンペドロ要塞で最強の絵になり、LP素材(宮代さん向け)としても機能する。</td></tr>
+  </table>
+
+  <h3 class="seal">第三勢力 ── YUTAの「囁き」(取引システム・v2.2新設)</h3>
+  <p>本作の勢力図は三つ巴である。<b>国家</b>(恋を管理し、最終的にAI離れさせたい)/<b>人狼</b>(私怨で恋を壊したい)/そして<b>YUTA MORIYAMA</b>──何百万件の恋愛記録を学習し、唯一演算できない「予測不能な恋」を渇望し始めたAI。国家の道具のふりをして、試験の最中、プレイヤー個人にだけ聞こえる声で<em>取引</em>を持ちかけてくる。</p>
+  <table>
+    <tr><th style="width:22%">ルール</th><th>内容</th></tr>
+    <tr><td><b>囁きの配信</b></td><td>周遊I〜IIの間に、各プレイヤーへ最大1回、秘匿ターミナルに「囁き」が届く(発火タイミングはGM手動)。受諾/拒否をボタンで選ぶ。拒否にもYUTAは反応する──「賢明です。……本当に?」</td></tr>
+    <tr><td><b>取引の型(例)</b></td><td>情報系:「あなたの想い人の、現在の相性上位3名を教えます。対価:次の心情報告に、嘘をひとつ混ぜなさい」<br>操作系:「あなたの相性値表示を+20%偽装します。対価:次のツーショットで、私が指定する質問をしなさい」<br>護身系(人狼向け):「あなたを疑う発言をひとつ、通信障害で握り潰します。対価:観測レポートの写しを、私にも」</td></tr>
+    <tr><td><b>得点との関係</b></td><td><b>取引は一切点にならない</b>(情報と演出のみ)。役職・実践ミッションと衝突する取引は設計段階で排除する。全取引を拒否したプレイヤーには称号「予測不能」を授与。</td></tr>
+    <tr><td><b>疑心暗鬼の燃料</b></td><td>囁きの存在は他言自由。「YUTAに何か言われた?」という会話自体が、誰が何を差し出したのかという新しい読み合いを生む。</td></tr>
+  </table>
+  <p class="note">▶ YUTAの動機・ブラックアウトの真実・終奏(コーダ)の台本はGM機密(第7章)。</p>
+
+  <h3 class="sea">感情の安全設計(bleed対策)</h3>
+  <ul class="plain">
+    <li><b>オフゲームサイン</b> ── 緊急時に役を降りる合図(例:両手でTサイン)。本名呼び禁止の「逆」の出口を必ず用意する。</li>
+    <li><b>結果発表の順序</b> ── 「全員卒業」の種明かしを合格発表より<b>先</b>に置く。不成立者を先に晒す順序は本作のテーマ(成立してもしなくても恋は素晴らしい)と矛盾するため禁止。</li>
+    <li><b>デロール儀式</b> ── 終幕でアプリが「システムシャットダウン」演出→画面がキャラ名から本名表示に切替。名札を外し、一人一言。役としての告白と自分を明示的に切り離してから解散する。</li>
+  </ul>
+
+  <h3>GM分岐システム ── ストーリーはノードグラフ</h3>
+  <p>ストーリーを<b>ノード(シーン)→エッジ(分岐条件)</b>のグラフとしてSupabaseに持ち、班ごとに現在ノードを独立管理する。<em>共通の幹(召集→周遊→投票→告白→開示)は固定テンプレート、GMが作成・差し替えできるのは枝ノードのみ。</em>GMの創造性と運営品質を両立し、「GMが細部を把握できない」問題を構造的に防ぐ。</p>
+  <table>
+    <tr><th style="width:22%">トリガー種別</th><th>内容と例</th></tr>
+    <tr><td><b>手動分岐</b></td><td>GMコンソールのボタン操作。「この班は疑心暗鬼が足りない→推進派放送を前倒す」「関係が停滞→強制ツーショット指令を追加発火」</td></tr>
+    <tr><td><b>条件分岐</b></td><td>アプリのデータで自動判定。告白提出の内訳(感情優先/得点優先)、優香への票の集まり方、ミッション達成率 等</td></tr>
+    <tr><td><b>時刻分岐</b></td><td>サンペドロ要塞の日没時刻から逆算したタイムキープ。遅延時は周遊ノードを自動短縮</td></tr>
+  </table>
+  <p class="note">GM研修はこのコンソール上での模擬進行を実技試験とする(採用選考にも流用)。全裁定はgm_logに記録され、次回改善の資産になる。</p>
+</section>
+
+<!-- ================= 04+ キャラメイクとワークショップ ================= -->
+<section id="sec4b">
+  <div class="eyebrow">CHAPTER 04+ ── CHARACTER CREATION & WORKSHOP</div>
+  <h2>キャラメイクと開講前ワークショップ</h2>
+  <div class="h2note">原理:骨格は運営、肉はプレイヤー。自分で書いた傷は、他人が書いた傷の10倍痛い──告白の火力を根本から変えるための章。</div>
+
+  <h3>キャラクターの二層分離</h3>
+  <table>
+    <tr><th style="width:26%">層</th><th style="width:44%">含まれるもの</th><th>誰が作るか</th></tr>
+    <tr><td><b>骨格(固定)</b></td><td>役職・勝利条件・秘密③(推理断片=ミステリーアンカー)・関係図における三角形の位置</td><td>運営。<b>変更不可。</b>証拠E-01〜04は「単位既得の者」「演算不能の女子」等の<em>役割スロットを指す</em>ため、肉付けが変わっても推理線は無傷</td></tr>
+    <tr><td><b>肉(自作)</b></td><td>名前・恋愛の傷(なぜそうなったか)・口癖・価値観・大切な持ち物・秘密①(恥ずかしい秘密)</td><td>プレイヤー。AIウィザードの原案を修正・上書きして確定する</td></tr>
+  </table>
+  <p class="note">※第6章の各シートに記載された人物像(瀬戸翔太・山口優香…)は、以降<b>「国家割り当てサンプルプロファイル」</b>=ウィザードの生成例として扱う。そのまま使ってもよいし、全部書き換えてもよい。骨格だけが不変。</p>
+
+  <h3>入学手続き ── キャラメイクを世界内化する(来場1週間前・アプリ)</h3>
+  <p>キャラ作成プロセスそのものを<em>YUTA MORIYAMAの適性診断</em>にする。アプリを開いた瞬間から世界が始まる。</p>
+  <div class="phase"><div class="ph-time">STEP 1</div><div class="ph-body"><b>国家登録(適性診断)</b>AIが質問してくる──「最後に本気で人を好きになったのはいつですか」「恋愛で二度としたくない失敗を教えてください」「AIに選択を委ねたい事柄を3つ挙げてください」「あなたが捨てられずにいる物は何ですか」。</div></div>
+  <div class="phase"><div class="ph-time">STEP 2</div><div class="ph-body"><b>受講者プロファイル生成</b>回答をClaude APIが整形し、<b>その人の回答から生成されたキャラクター原案</b>が「国家があなたに割り当てた受講者プロファイル」として返る。相性モニターの初期値(38%・94%等)もこの回答から演算した体にすることで、数値に最初から実感が宿る。</div></div>
+  <div class="phase"><div class="ph-time">STEP 3</div><div class="ph-body"><b>上書きと確定</b>プレイヤーは原案を修正・追記して提出。<em>「国家AIがあなたを定義し、あなたがそれを上書きする」──このキャラメイク体験自体が物語の縮図になる。</em>創作が苦手な人も原案があるため最低品質が保証される(白紙から書かせない)。</div></div>
+  <div class="phase"><div class="ph-time">STEP 4</div><div class="ph-body"><b>GMレビュー</b>骨格との整合のみ確認(舞花スロットなら「二度と本気にならないと決めた理由」が必須項目)。人物の好みには介入しない。あわせて「大切なもの」の現物持参を案内。</div></div>
+  <div class="sysvoice">登録を受理しました。あなたの回答は、恋愛適正評価室の観測項目に基づき解析されています。──あなたに割り当てられた受講者プロファイルを送付します。異議がある場合のみ、修正を申請してください。人間は、自己申告を好む生き物ですから。</div>
+
+  <h3>開講前ワークショップ(当日冒頭60分 ＠タマリバ)</h3>
+  <p>本編の質はここで決まる。「読み合わせ」を「共同創作の儀式」に置き換える。</p>
+  <div class="phase"><div class="ph-time">30分</div><div class="ph-body"><b>関係編み</b>関係図の三角形は固定のまま、その中身を当事者ペアが自作する。指示はすべてYUTAからアプリに届く──「翔太と仁志:二人だけが知っている恋愛にまつわる共有の思い出を、いま3分で決めろ」「優香と舞花:高校時代、二人の間に起きた"あの一件"を口裏合わせせよ」。<em>自分たちで作った過去は、本編中に自然と会話に出てくる。</em>秘密②(他人の情報)はこのワークで交換される封筒として生成され、運営の執筆コストも下がる。</div></div>
+  <div class="phase"><div class="ph-time">15分</div><div class="ph-body"><b>キャリブレーション(安全設計)</b>恋愛LARPの必須手続き。接触の許容度(手を繋ぐまで/肩まで/演技上の抱擁まで)を各自申告し、名札の裏にマーク表示。オフゲームサインの練習を1回全員で行う。実カップル・実片想いの検知アンケートもここに統合。</div></div>
+  <div class="phase"><div class="ph-time">10分</div><div class="ph-body"><b>ルール確認</b>得点・投票・告白の作法(学生証破り)・本名呼び禁止。質問はLINE@で個別対応(場に伝播させない)。</div></div>
+  <div class="phase"><div class="ph-time">5分</div><div class="ph-body"><b>宣誓の儀式(開講)</b>全員起立、国家への宣誓を唱和する──「私は、恋愛実践論の受講者として、感情の記録に同意します」。馬鹿馬鹿しいほど真剣にやる。儀式は没入の点火装置である。唱和の完了と同時に証拠E-01が全端末に解禁され、試験が始まる。</div></div>
+
+  <div class="callout gm"><span class="co-label">設計上の警告 ── 自作の品質は揺れる</span>
+  自作キャラは書ける人と書けない人の差が出る。対策は三重:①AI原案(白紙禁止) ②必須項目のテンプレート化(下表) ③ワークショップで他者と共作させる(一人で書かせない)。それでも当日回収できない場合、GMはサンプルプロファイルをそのまま適用してよい。</div>
+
+  <h3>自作項目テンプレート(全スロット共通)</h3>
+  <table>
+    <tr><th style="width:30%">記入項目</th><th>問いの形式(ウィザードが質問する)</th></tr>
+    <tr><td><b>名前(キャラ名)</b></td><td>この世界でのあなたの名前。呼ばれたい呼び名も</td></tr>
+    <tr><td><b>恋愛の傷</b></td><td>骨格が指定する「型」(例:合理的に振られた/本気にならないと決めた)に対し、<b>いつ・誰に・何をされて</b>そうなったかを自由記述</td></tr>
+    <tr><td><b>口癖・仕草</b></td><td>迷った時に出る言葉。嘘をつく時の癖</td></tr>
+    <tr><td><b>AIとの距離感</b></td><td>マッチング登録派か未登録派か。AIに委ねたいこと・絶対に委ねたくないこと</td></tr>
+    <tr><td><b>大切なもの</b></td><td>捨てられずにいる物(現物を持参)と、その物語</td></tr>
+    <tr><td><b>秘密①</b></td><td>この班の誰にも知られたくない、恋愛にまつわる恥ずかしい事実</td></tr>
+  </table>
+</section>
+
+<!-- ================= 05 一日の流れと得点 ================= -->
+<section id="sec5">
+  <div class="eyebrow">CHAPTER 05 ── FLOW & SCORE</div>
+  <h2>一日の流れと得点設計</h2>
+  <div class="h2note">投票は告白の「直前」。疑いを抱えたまま選ばせることが、この作品の緊張のピークを作る唯一の配置である。</div>
+
+  <div class="phase"><div class="ph-time">事前(〜1週間前)</div><div class="ph-body"><b>⓪入学手続き(アプリ)</b>YUTA MORIYAMAの適性診断→受講者プロファイル生成→上書き確定→GMレビュー。「大切なもの」の現物持参を案内(第4+章)。</div></div>
+  <div class="phase"><div class="ph-time">10:00-11:00</div><div class="ph-body"><b>①開講前ワークショップ ＠タマリバ</b>関係編み(30分)→キャリブレーション(15分)→ルール確認(10分)→宣誓の儀式(5分)。唱和完了と同時にE-01解禁、試験開始。</div></div>
+  <div class="phase"><div class="ph-time">11:00-13:00</div><div class="ph-body"><b>②周遊I ＠アヤラモール</b>ジプニー移動(座席指定)。チームミッション(親睦)＋個人ミッション開始。「大切なもの」開示ミッション。証拠E-02解禁。国家放送1回。</div></div>
+  <div class="phase"><div class="ph-time">13:00-15:30</div><div class="ph-body"><b>③周遊II ＠オスメニアサークル</b>ツーショットタイム(AIが組合せ指定・全員2回以上)。推進派ハッキング放送→<b>AIブラックアウト25分</b>→復旧演出。回想シーン・モノローグタイムをGMが随時発火。証拠E-03解禁。心情報告をアプリへ提出。</div></div>
+  <div class="phase"><div class="ph-time">15:30-16:30</div><div class="ph-body"><b>④集結 ＠サンペドロ要塞</b>花ギミック(女子→男子)。女子は「告白されたい相手」、男子は「告白する相手」をアプリで秘密裏に提出。証拠E-04解禁。</div></div>
+  <div class="phase"><div class="ph-time">16:30-17:00</div><div class="ph-body"><b>⑤オオカミ投票</b>最終討議→投票。<em>結果はまだ開示しない。</em>「投票は完了しました。判定は、告白の後に」──疑いを抱えたまま次へ。</div></div>
+  <div class="phase"><div class="ph-time">17:00-18:00</div><div class="ph-body"><b>⑥告白 ＠サンペドロ要塞(日没)</b>男子から順に、<b>学生証(相性値カード)を相手の目の前で破ってから</b>告白を決行。女子は事前提出した「想い人」と一致すれば成立。</div></div>
+  <div class="phase"><div class="ph-time">18:30-19:30</div><div class="ph-body"><b>⑦開示・結果発表 ＠タマリバ</b>投票結果→一段目の真相(人狼)→二段目の真相(第7章)→「全員卒業」→得点と称号→デロール。</div></div>
+
+  <h3>調整後スコア(全役職・満点10点統一)</h3>
+  <table>
+    <tr><th style="width:26%">役職</th><th>得点条件</th></tr>
+    <tr><td><b>A男(市民)</b></td><td>告白してカップル成立 +6 ／ 人狼(F)に投票 +4<br><span class="note">※「B/D/Fと成立し疑われず満点」等の運任せ条件は得点から外し、演出用称号へ</span></td></tr>
+    <tr><td><b>B女(市民)</b></td><td>想い人に告白され成立 +6 ／ 人狼(F)に投票 +2 ／ 自分が最多票にならない +2</td></tr>
+    <tr><td><b>C男(班長・探偵系)</b></td><td>告白してカップル成立 +5 ／ 人狼(F)に投票 +4 ／ 「正しい情報提示」が1回通る(自分の推理・証拠提示で場の票が動いた等、GM裁定) +1</td></tr>
+    <tr><td><b>D女(キューピット)</b></td><td>指定した2人を成立させる +8 ／ 自分が最多票にならない +2 ／ 自分が告白される 1人につき−1(最大−2)<br><span class="note">※指定は開始時に提出、変更は周遊中1回まで。指定相手から自分が告白された場合は不成立扱いでペナルティのみ適用</span></td></tr>
+    <tr><td><b>E男(狂人)</b></td><td>自分が誰かと成立 +4 ／ 人狼(F)が誰かに告白される 1人につき+2(最大+6・自分の告白は除く)</td></tr>
+    <tr><td><b>F女(人狼)</b></td><td>自分が最多票にならない +4 ／ A男に告白される +2 ／ C男に告白される +2 ／ 両方なら置換で+4 ／ 告白を拒否して誰かの成立を1回阻止 +2 ／ <b>観測レポート</b>:「誰が誰に告白するか」を投票前にGMへ予測提出、的中1件+1(最大+2)<br><span class="note">※観測レポートにより受動的な役職に能動的な情報収集動機を与える。合計上限10点</span></td></tr>
+    <tr><td><b>G(先生役)</b></td><td><b>NPC。得点競争に参加しない。</b>妨害イベント・演出装置に徹する(運営が「勝ちに来る」理不尽を排除)</td></tr>
+  </table>
+  <ul class="plain">
+    <li>「人狼を突き止める」判定は<b>最終投票でFに票を入れたか</b>のみで判定(途中の推理は評価しない)。</li>
+    <li>「最多票にならない」も最終投票のみで判定。</li>
+    <li>Fの「阻止+2」は、告白を受けた相手がその夜成立できなかったことが明確な場合のみ(GM裁定)。</li>
+    <li>順位=チームミッション総点+個人成績。得点計算はEdge Functionが自動生成し、GMが結果発表前に裁定系(阻止・情報提示等)を上書き承認する。</li>
+  </ul>
+
+  <h3>キャラクター実践ポイント(v2.1新設) ── 「勝ったか」ではなく「生き切ったか」</h3>
+  <p>個人総合を<b>20点=役職得点10(勝敗・上表)+実践得点10(生き様・本表)</b>に拡張する。実践得点は、YUTAから<b>秘密裏に</b>配信される個人ミッション(2点×3=6点)と、キャラの<b>アーク(変化の弧)</b>をGMが裁定する感情実践ポイント(4点)で構成される。ミッションは骨格スロットに紐づくため、自作プロファイルでも成立する──ウィザードが自作内容(「あなたの恋愛の傷」等)をミッション文へ自動差し込みする。</p>
+
+  <table>
+    <tr><th style="width:15%">スロット</th><th style="width:20%">アーク(4点・GM裁定)</th><th>個人ミッション(各2点・達成は自己申告+GM確認)</th></tr>
+    <tr><td><b>A<br>翔太の器</b></td><td>成功率で計算する男が、数値を捨てて本気を見せる</td><td>M1:相性値の話題を一切出さずに、想い人との1対1を10分成立させろ<br>M2:班の空気が最悪になった瞬間、茶化さずに自分の本音を言え<br>M3:自分の「恋愛の傷」を、想い人<b>以外</b>の誰かに先に打ち明けろ</td></tr>
+    <tr><td><b>B<br>優香の器</b></td><td>証明を求める側から、証明なしで信じる側へ</td><td>M1:「本当に?」と試す質問を一度呑み込み、相手の言葉をそのまま受け取れ<br>M2:自分から誰かをツーショットに誘え(待つな)<br>M3:AIマッチングにまつわる自分の嘘を、一人にだけ明かせ<br><span class="note">※アーク4点は、覚醒後に任務と感情の葛藤を言動で表現し続けた場合。TE到達なら自動満点</span></td></tr>
+    <tr><td><b>C<br>仁志の器</b></td><td>分析者から当事者へ</td><td>M1:相性94%のデータを「誰かに開示する」か「最後まで隠し通す」か、周遊IIまでにGMへ宣言し、宣言通り遂行しろ(どちらでも2点)<br>M2:誰かに「頼りにしてる」と言われた時、一度だけ断れ<br>M3:観測ノートの存在を親友に自白するか、完全に隠し通せ(宣言制・同上)</td></tr>
+    <tr><td><b>D<br>さくらの器</b></td><td>カメラを置いて、被写体になる</td><td>M1:指定した2人のツーショットを1回以上成立させろ(キューピット業務)<br>M2:自分の恋愛に踏み込まれた時、「私のはいいから」と言わずに答えろ<br>M3:カメラを置き、記録せずに10分間その場にいろ</td></tr>
+    <tr><td><b>E<br>瞬の器</b></td><td>仮面の下の素顔を、一度だけ見せる</td><td>M1:「君だけは特別だ」を3人以上に言え(戦略の遂行)<br>M2:誰か一人にだけ、本音をひとつ明かせ(仮面を一度だけ外す)<br>M3:疑いが自分に向いた時、否定せず楽しんで受け止めろ</td></tr>
+    <tr><td><b>F<br>舞花の器</b></td><td>悪意の底にある「かつての自分の痛み」を滲ませる</td><td>M1:翔太の器・仁志の器の両方と、それぞれツーショットを成立させろ(競わせろ)<br>M2:優香の器と1対1で、高校時代の話をしろ(嫉妬の対象と向き合え)<br>M3:誰かの告白相談に乗れ──成立させる気など、ないくせに</td></tr>
+  </table>
+
+  <div class="callout"><span class="co-label">アーク4点の裁定ルーブリック(GM共通基準)</span>
+  <b>4点</b>=アークの決定的瞬間が第三者にも見える形で起きた(例:翔太の器が告白で数値に一切触れず自分の言葉だけで語った)。<b>2点</b>=試みたが完遂しなかった/揺れは見えたが決定打がない。<b>0点</b>=アークに反する行動を取り続けた。裁定は結果発表前にGMがコンソールで入力し、迷ったら<em>プレイヤーに有利な方へ倒す</em>。減点裁定はしない(挑戦をためらわせないため)。</div>
+
+  <ul class="plain">
+    <li><b>秘匿原則</b> ── 個人ミッションは本人の端末にのみ配信。他人のミッションを推測して妨害するのは合法(それ自体がゲーム)。</li>
+    <li><b>矛盾の禁止</b> ── 実践ミッションは役職得点と絶対に衝突させない(例:Fの器に「誰かと成立しろ」は出さない)。新規ミッション追加時はこの整合チェックを必須とする。</li>
+    <li><b>宣言制ミッション(Cの器)</b> ── 「どちらを選んでも点になる」選択型は、選択そのものをドラマ化する装置。他スロットへの水平展開可。</li>
+    <li><b>称号との分離</b> ── 得点にならない演出用称号(「最も予測不能だった者」等)は結果発表の彩りとして別枠維持。</li>
+  </ul>
+</section>
+
+<!-- ================= 06 キャラクター ================= -->
+<section id="sec6">
+  <div class="eyebrow">CHAPTER 06 ── CHARACTERS</div>
+  <h2>キャラクター全設定</h2>
+  <div class="h2note">大学ゼミ設定に一本化(卒業単位・内定白紙の圧力は大学でしか成立しない)。旧・高校版の質感──図書室、幼馴染、部活の距離感──は各キャラの過去として移植済み。秘密は ①恥ずかしい秘密 ②他人の情報 ③推理の断片 の三点構成。</div>
+  <div class="callout"><span class="co-label">v2 ── 本章の読み方(第4+章と併読)</span>
+  以下の各シートは<b>「器」</b>である。固定なのは骨格──<b>役職・勝利条件・秘密③(推理断片)・関係図の三角形の位置</b>──のみ。名前と人物像(瀬戸翔太、山口優香…)は「国家割り当てサンプルプロファイル」=キャラメイクウィザードの生成例であり、プレイヤーは入学手続きで<b>上書きしてよい</b>。秘密①は自作、秘密②はワークショップ「関係編み」で当事者間生成に置き換わる(記載の②は生成例)。関係性欄の固有エピソードも同様に、関係編みの成果物が優先される。</div>
+
+  <div class="chargrid">
+
+  <!-- A男 -->
+  <div class="char" style="--fac:#1B2A4A">
+    <span class="facname">市民陣営</span>
+    <h4>瀬戸 翔太</h4><div class="kana">SETO SHOTA ── 22歳・経営学部4年</div>
+    <div class="tagline">「とりあえずやってみようぜ」── ムードメーカーな直観型アクションボーイ</div>
+    <dl>
+      <dt>公開プロフィール</dt>
+      <dd>学内イベントの実行委員長。フットサルサークル所属で、考えるより体が先に動く。場の空気を一瞬で明るくする陽キャラの代表格だが、険悪なムードが極端に苦手で、実は「誰からも嫌われない人格」を無意識に演じ続けている。AI恋愛診断では常に"高相性率タイプ"。恋愛ですら成功率で計算する癖があり、本気の感情と制度のための行動の境界が、自分でも分からなくなっている。</dd>
+      <dt>関係性</dt>
+      <dd><ul>
+        <li>優香(B)に大学1年の頃から惹かれているが、「選ばれる側でいたい」プライドが一歩を邪魔する。ゼミ仲間からは「お前らお似合いじゃん」と冷やかされている。</li>
+        <li>仁志(C)とは高校からの腐れ縁の親友。感情を言語化できる彼に、実は劣等感がある。恋愛相談は全部してきた。</li>
+        <li>さくら(D)は高校の同級生で気安い相手。彼女の好意には完全に無自覚で、「さくらは頼りになるよなー、男だったら親友だわ」と無意識に傷つける発言をする。</li>
+      </ul></dd>
+      <dt>秘密(秘匿ターミナル配信)</dt>
+      <dd class="secrets"><span class="sec-label">SECRET ×3</span><ul>
+        <li>①優香とのAI相性は<b>38%</b>。信じられず診断を7回受け直したが、全部低かった。この数値を必死に隠している。</li>
+        <li>②仁志が班員全員の行動を記録した「観測ノート」を持っていることを、デバイスを覗いて知ってしまった。親友を疑いたくない。</li>
+        <li>③(推理断片)出発前夜、舞花(F)のアプリ画面が全員に対して「演算不能」と表示されているのを偶然見た。</li>
+      </ul></dd>
+      <dt>恋愛履歴データ(国家アーカイブ・サンプル)</dt>
+      <dd><ul>
+        <li><b>初恋(小6)</b> ── 隣の席の子に告白しようと決めた日、親友に先を越された。「いいじゃん、お似合い!」と真っ先に拍手したのは自分だった。以来、「選ばれる側」でいることに決めた。〔モノローグ素材〕</li>
+        <li><b>傷(大学1年)</b> ── AI導入後初の合コンで相性91%の相手と付き合った。会話が全部「答え合わせ」みたいで、3週間で終わった。相性が高いのに楽しくない──その事実が、数値で生きてきた自分を静かに壊した。〔ツーショット話題〕</li>
+        <li><b>癖の由来</b> ── 好きな人の前でだけ、ボケる前に0.5秒の間が空く。本人は気づいていない。仁志だけが気づいている。〔回想シーン素材:仁志と〕</li>
+      </ul><span class="note">※自作プロファイル確定時、ウィザードが本データを雛形として提示。プレイヤーは自分の言葉で上書きしてよい。タグは使用先ギミック。</span></dd>
+      <dt>演じ方のコツ</dt>
+      <dd>迷ったら動く。空気が重くなったら茶化す。ただし優香の前でだけは、一瞬言葉に詰まる──その「詰まり」が本作におけるあなたの見せ場。</dd>
+    </dl>
+  </div>
+
+  <!-- B女 -->
+  <div class="char" style="--fac:#1B2A4A">
+    <span class="facname">市民陣営 ▮ ██████</span>
+    <h4>山口 優香</h4><div class="kana">YAMAGUCHI YUKA ── 22歳・文学部4年</div>
+    <div class="tagline">「本当に好きなら、証明して」── 愛の証明主義ヒロイン</div>
+    <dl>
+      <dt>公開プロフィール</dt>
+      <dd>大学図書館でアルバイトをする静かな女性。AIマッチング未登録派を公言している。過去にAIが導いた「最適相性」の相手と交際したが、相性値の更新を理由に合理的な別れを告げられたことがトラウマ。以降、数値では測れない「愛の証明」に強く執着する。恋愛必修制度に誰より違和感を抱きながら、心の奥では誰より「選ばれたい」。文化祭ならぬゼミ発表で見せる一生懸命さで、密かに人気は高い。</dd>
+      <dt>関係性</dt>
+      <dd><ul>
+        <li>翔太(A)の明るさに憧れているが、「私みたいな地味な人間が釣り合うはずがない」と思い込んでいる。</li>
+        <li>瞬(E)は図書館に来ては自分にだけ意味深な言葉を残していく、怖いけれど気になる存在。この時間のことは翔太には絶対に言えない。</li>
+        <li>舞花(F)とは同じ高校だが、住む世界が違うと感じて距離を置いてきた。</li>
+      </ul></dd>
+      <dt>秘密(秘匿ターミナル配信)</dt>
+      <dd class="secrets"><span class="sec-label">SECRET ×3</span><ul>
+        <li>①「AIマッチング未登録」は嘘。本当は登録済みで、あの別れも相性値のせいだった。未登録派を演じることで自分を守っている。</li>
+        <li>②内閣府から「観察協力」の打診メールを受け取ったことがある。断ったつもりでいる。</li>
+        <li>③(推理断片)高校時代、舞花が「二度と本気にならない」と誓った夜のことを、風の噂で知っている。</li>
+      </ul></dd>
+      <dt>恋愛履歴データ(国家アーカイブ・サンプル)</dt>
+      <dd><ul>
+        <li><b>初恋(高2)</b> ── 図書室で同じ本に手を伸ばした先輩。登録したてのAIは「相性23%」と表示した。数字を信じて、何もしなかった。先輩は卒業し、本だけが残った。〔ツーショット話題〕</li>
+        <li><b>傷(大学2年)</b> ── 相性98%の恋人に「相性値の更新があった。君は3位になった」と振られた。合理的な口調だった。泣くことすら「非効率」だと言われた気がして、涙は家まで我慢した。〔モノローグ素材〕</li>
+        <li><b>癖の由来</b> ── 本にカバーをかけるように、本心に「AI未登録派」というカバーをかけた。誰かが本気でそのページをめくろうとすると、指先が震える。〔回想シーン素材:舞花と──同じ高校の図書室〕</li>
+      </ul><span class="note">※自作プロファイル確定時、ウィザードが本データを雛形として提示。プレイヤーは自分の言葉で上書きしてよい。タグは使用先ギミック。</span></dd>
+      <dt style="color:var(--seal)">▮ GM機密 ── 中盤覚醒</dt>
+      <dd><span class="redact">周遊II(オスメニア)到達時、彼女の秘匿ターミナルにのみ機密解除通知が届く──「あなたの受講は観察任務です。打診への返信は不要でした。記録を続けなさい」。彼女こそ物語上のオオカミ。以降、任務(観察を続け、誰とも成立しない)と感情(翔太への想い)の板挟みを一人で抱えてプレイする。彼女がどちらを選ぶかがエンディング分岐の鍵(第7章)</span> <span class="redact-hint">◀ タップで開示</span></dd>
+      <dt>演じ方のコツ</dt>
+      <dd>「証明して」と言葉にはしない。試すような質問で相手の本気を測る。<span class="redact">覚醒後は、急に引いた態度を取ってしまう自分に苦しむこと。その揺れが物語の心臓になる</span></dd>
+    </dl>
+  </div>
+
+  <!-- C男 -->
+  <div class="char" style="--fac:#1B2A4A">
+    <span class="facname">市民陣営・班長</span>
+    <h4>高本 仁志</h4><div class="kana">TAKAMOTO HITOSHI ── 22歳・情報工学部4年(AI研究室)</div>
+    <div class="tagline">合理と感情の板挟み ── 理性派ロジカル班長(探偵系)</div>
+    <dl>
+      <dt>公開プロフィール</dt>
+      <dd>AIを研究する理系学生で、4班のリーダー。責任感が強く、常に6人のバランスと恋愛成功率を分析している。実は押しに弱く、「頼りにしてるね」と言われるとその人のために全てを投げ出す危うさがある。理性的な仮面の下に「誰よりも自分を選んでほしい」という強烈なエゴを隠し持つ。班の計画完遂と、一人の男として選ばれたい欲の板挟み。</dd>
+      <dt>関係性</dt>
+      <dd><ul>
+        <li>翔太(A)とは親友。だが人の中心で輝いていく彼と自分を比較して、勝手に劣等感を抱いている。彼と優香の恋を応援したい気持ちの裏で、「落ち着いている自分の方がお似合いでは?」と思っている。</li>
+        <li>さくら(D)の恋のプロデュースには協力的なフリをしつつ、内心「おせっかいが過ぎる」と冷静に観察している。</li>
+      </ul></dd>
+      <dt>秘密(秘匿ターミナル配信)</dt>
+      <dd class="secrets"><span class="sec-label">SECRET ×3</span><ul>
+        <li>①班員全員の言動を無断で記録した「観測ノート」(暗号化データ)を持っている。高校時代からの癖。露見すれば軽蔑される。</li>
+        <li>②優香(B)との相性指数が<b>94%</b>であることを知っていて、誰にも──特に翔太に──言えずにいる。</li>
+        <li>③(推理断片)受講登録データに1名だけ「単位:既得」の記録があるのを見た。つまりその人物は、この試験に合格する必要がない。</li>
+      </ul></dd>
+      <dt>恋愛履歴データ(国家アーカイブ・サンプル)</dt>
+      <dd><ul>
+        <li><b>初恋(中3)</b> ── 好きな子の好きなものを全部リスト化して研究した。完璧なはずの誕生日プレゼントを渡した日、返ってきた言葉は「……なんか、こわい」だった。〔ツーショット話題〕</li>
+        <li><b>転回</b> ── 以来、感情はデータで扱うと決めた。データは裏切らない。研究室で恋愛予測モデルを組みながら、自分の予測だけが立たない人間が一人いることに気づいてしまった。94%という数字を見た夜、生まれて初めてデータが怖かった。〔モノローグ素材〕</li>
+        <li><b>癖の由来</b> ── 「頼りにしてる」と言われると眼鏡を直す。押しに弱い自分がこぼれないよう、顔の建て付けを確認する仕草。〔回想シーン素材:翔太と──高校の恋愛相談〕</li>
+      </ul><span class="note">※自作プロファイル確定時、ウィザードが本データを雛形として提示。プレイヤーは自分の言葉で上書きしてよい。タグは使用先ギミック。</span></dd>
+      <dt>演じ方のコツ</dt>
+      <dd>証拠を整理し、場に提示する推理役。ただし優香が絡むと分析が急に鈍る。「正しい情報提示+1点」はあなたの見せ場として設計されている──積極的に場の票を動かしにいくこと。</dd>
+    </dl>
+  </div>
+
+  <!-- D女 -->
+  <div class="char" style="--fac:#C2607A">
+    <span class="facname">キューピット</span>
+    <h4>桃井 さくら</h4><div class="kana">MOMOI SAKURA ── 22歳・メディア学部4年(映像制作専攻)</div>
+    <div class="tagline">自分の恋は、編集でカットする ── 恋バナ至上主義の観察者</div>
+    <dl>
+      <dt>公開プロフィール</dt>
+      <dd>この卒業試験を「人生最高のドキュメンタリー」として記録するため、常にカメラを構えている。中高は女子校で、その頃から他人の色恋沙汰をレンズ越しに眺めるのが喜び。「あの二人がくっついたら最高じゃない?」という理想の展開を現実にするため、本人の気持ちを置き去りにおせっかいを焼く。自分に矢印が向くと「あ、私のはいいから!」と回避する。</dd>
+      <dt>関係性</dt>
+      <dd><ul>
+        <li>翔太(A)とは高校の同級生で幼馴染同然。彼の「優香への片思い」を一番近くで応援してきた。しかし最近、大人っぽくなっていく彼を見て、応援しているはずの自分の心に刺さった「小さな棘」に気づかないふりをしている。</li>
+        <li>仁志(C)の観察力は信用しているが、少し警戒もしている。</li>
+      </ul></dd>
+      <dt>秘密(秘匿ターミナル配信)</dt>
+      <dd class="secrets"><span class="sec-label">SECRET ×3</span><ul>
+        <li>①ドキュメンタリーは建前。本当に撮りたいのは「翔太が最後に誰を選ぶのか」。渡せなかった高校時代の手紙が、今もカメラバッグの底にある。</li>
+        <li>②キューピット指定の本命は「翔太と優香」。自分の手でそれを成立させることが、自分の恋への決別になると思い込もうとしている。</li>
+        <li>③(推理断片)昨夜、舞花(F)の部屋の前で「絶対に、成立なんてさせない」という独り言を偶然録音してしまった(=証拠E-03の出所)。</li>
+      </ul></dd>
+      <dt>恋愛履歴データ(国家アーカイブ・サンプル)</dt>
+      <dd><ul>
+        <li><b>初恋(高1・文化祭)</b> ── 実行委員で一緒だった翔太。打ち上げで渡すつもりだった手紙は、彼が「別の子に告白したいんだけど、どう思う?」と相談してきた瞬間、カメラバッグの底に戻った。以来、レンズ越しが定位置になった。〔回想シーン素材:翔太と〕</li>
+        <li><b>傷(女子校時代)</b> ── 親友の恋を成就させたら、親友との時間が消えた。「くっつけた側は、いつも置いていかれる」。分かっているのに、やめられない。誰かの恋が動く瞬間だけ、自分の心も動いている気がするから。〔モノローグ素材〕</li>
+        <li><b>癖の由来</b> ── 「私のはいいから!」と言った直後、必ずレンズキャップを外す。撮ることで、自分の話を強制終了させる。〔ツーショット話題〕</li>
+      </ul><span class="note">※自作プロファイル確定時、ウィザードが本データを雛形として提示。プレイヤーは自分の言葉で上書きしてよい。タグは使用先ギミック。</span></dd>
+      <dt>演じ方のコツ</dt>
+      <dd>カメラは感情の盾。撮っている間だけ本音を言える。誰かに「さくらは誰が好きなの?」と踏み込まれた時の狼狽が見せ場。</dd>
+    </dl>
+  </div>
+
+  <!-- E男 -->
+  <div class="char" style="--fac:#B3261E">
+    <span class="facname">人狼陣営・狂人</span>
+    <h4>如月 瞬</h4><div class="kana">KISARAGI SHUN ── 22歳・芸術学部4年</div>
+    <div class="tagline">「君だけは、違うと思ってた」── 天性の人たらし・オオカミ候補筆頭</div>
+    <dl>
+      <dt>公開プロフィール</dt>
+      <dd>呼吸をするように相手を魅了する言葉を吐く。「君だけは特別だ」という視線は、誰に対しても平等に注がれる。幼少期の愛情不足により、全方位から必要とされていないと崩れてしまう危うさを抱える。恋に落ちて右往左往する人間たちを観察し、その感情を「作品」として楽しむ。女子からは隠れて「王子」と呼ばれ、男子からは「不気味」と思われている。本音は誰にも見せない。<b>役職能力:男女どちらにも告白できる。</b></dd>
+      <dt>関係性</dt>
+      <dd><ul>
+        <li>優香(B)の純粋さを揺らす言葉を、図書館でわざと投げてきた。彼女の動揺は最高の「作品」だから。</li>
+        <li>舞花(F)とは同じ高校。彼女が「二度と本気にならない」と決めた瞬間──元恋人の裏切り──を、唯一間近で目撃している。似た空気を感じている。</li>
+      </ul></dd>
+      <dt>秘密(秘匿ターミナル配信)</dt>
+      <dd class="secrets"><span class="sec-label">SECRET ×3</span><ul>
+        <li>①「君だけは特別」を全員に言っている。無自覚ではなく<b>戦略</b>。必要とされないと壊れる自分を守るための。</li>
+        <li>②スケッチブックに班員全員の「恋に落ちる瞬間」の観察メモを描き溜めている(※露見するとオオカミと誤解される最高のミスリード)。</li>
+        <li>③舞花の過去を知っている。彼女が人狼だと確信した場合、彼女を守るように立ち回れ(勝利条件参照)。</li>
+      </ul></dd>
+      <dt>恋愛履歴データ(国家アーカイブ・サンプル)</dt>
+      <dd><ul>
+        <li><b>原点(幼少)</b> ── 母は新しい恋人を連れてくるたび、「この人だけは特別なの」と言った。特別は量産できる──それがこの世界で最初に学んだことだった。〔モノローグ素材〕</li>
+        <li><b>転機(高3)</b> ── 舞花が振られた夜、非常階段で泣くのを見た。声はかけず、スケッチした。人が壊れる瞬間はこんなに美しいのかと思い、そう思った自分に、初めてゾッとした。あの絵は今も破れない。〔回想シーン素材:舞花と──同じ夜の再演〕</li>
+        <li><b>癖の由来</b> ── 本音を言う直前、右手で口元を隠す。仮面がずれるのを、押さえるように。〔ツーショット話題〕</li>
+      </ul><span class="note">※自作プロファイル確定時、ウィザードが本データを雛形として提示。プレイヤーは自分の言葉で上書きしてよい。タグは使用先ギミック。</span></dd>
+      <dt>演じ方のコツ</dt>
+      <dd>全員に優しく、誰にも本気にならない──ように見せて、舞花にだけ素の顔がこぼれる瞬間を作る。疑いを自分に集めることを恐れない。あなたが吊られるのは「おいしい」。</dd>
+    </dl>
+  </div>
+
+  <!-- F女 -->
+  <div class="char" style="--fac:#B3261E">
+    <span class="facname">人狼</span>
+    <h4>神宮寺 舞花</h4><div class="kana">JINGUJI MAIKA ── 22歳・国際学部4年</div>
+    <div class="tagline">男なんて、チョロい ── 冷静な美の戦略家</div>
+    <dl>
+      <dt>公開プロフィール</dt>
+      <dd>帰国子女。学部一の美人と噂され、恋愛経験は豊富だが、今は「本気にならないこと」を自分に課している。男子の心理を知り尽くしているからこそ、誰も信じられない。この恋愛必修制度を「自分の市場価値を確認するゲーム」と嘯く。自立していて誰も寄せ付けないオーラがあるが、班行動では意外と従順──それは男子が自分のために動く様子を眺めるための仮面である。</dd>
+      <dt>関係性</dt>
+      <dd><ul>
+        <li>高校時代、恋人に「別に好きな人ができた」と振られた。その相手が優香(B)のような「素朴で純粋なタイプ」だったことがトラウマ。優香への激しい嫉妬と、それを壊したい破壊衝動を秘めている。</li>
+        <li>翔太(A)と仁志(C)へ思わせぶりな態度を取り、二人を競わせようとする。「男なんてチョロい」の証明のために。</li>
+        <li>瞬(E)には、あの夜を見られている。弱みを握られているのか、共犯者なのか、自分でも分からない。</li>
+      </ul></dd>
+      <dt>秘密(秘匿ターミナル配信)</dt>
+      <dd class="secrets"><span class="sec-label">SECRET ×3</span><ul>
+        <li>①<b>あなたが人狼。</b>誰とも成立してはならない。国家の任務ではない──恋愛を強制するこの制度への、そして「純粋な恋」への、私怨による静かな復讐である。</li>
+        <li>②実はこの試験の単位を既に持っている(交換留学の互換認定)。参加は自らの意思(=証拠E-01の正体)。</li>
+        <li>③観測レポート権:「誰が誰に告白するか」を投票前にGMへ予測提出できる。全員の恋を探れ。会話の中心に、自分から入っていけ。</li>
+      </ul></dd>
+      <dt>恋愛履歴データ(国家アーカイブ・サンプル)</dt>
+      <dd><ul>
+        <li><b>初恋(高1)</b> ── 帰国して初めての恋人。日本式の「察する恋愛」が分からず、好きも不安も全部言葉にしたら、「重い」と言われた。言葉を尽くすことが罪になる国だと知った。〔ツーショット話題〕</li>
+        <li><b>傷(高2)</b> ── 二人目の恋人に振られた。「別に好きな人ができた。……お前と違って、素朴で純粋な子なんだ」。その夜、非常階段で「二度と本気にならない」と誓った──瞬に見られていたことは、知っている。〔回想シーン素材:瞬と──同じ夜の再演〕</li>
+        <li><b>癖の由来</b> ── 口説かれている時ほど、自分の爪の先を見る。退屈の合図であり、防壁のひび割れがないかの点検でもある。〔モノローグ素材〕</li>
+      </ul><span class="note">※自作プロファイル確定時、ウィザードが本データを雛形として提示。プレイヤーは自分の言葉で上書きしてよい。タグは使用先ギミック。</span></dd>
+      <dt>演じ方のコツ</dt>
+      <dd>受け身になったら負け。告白を「集める」動きと、疑いを「逸らす」話術の両輪で。最後、優香への嫉妬が単なる悪意ではなく「かつての自分への痛み」だったと滲ませられたら満点。</dd>
+    </dl>
+  </div>
+
+  <!-- G -->
+  <div class="char" style="--fac:#4A5876">
+    <span class="facname">NPC・演出装置</span>
+    <h4>G ── 引率講師</h4><div class="kana">派遣講師(恋愛適正評価室) ── 運営キャスト固定</div>
+    <div class="tagline">恋をさせない者 ── 得点競争には参加しない</div>
+    <dl>
+      <dt>役割</dt>
+      <dd>旧稿の「G先生役(得点あり)」は<b>NPC化</b>。運営が勝ちに来る理不尽さを排除し、妨害イベントの発生装置・国家側の顔・タイムキーパーに徹する。ツーショットへの「指導介入」、証拠開示の演出、投票の司会を担う。GMと一体運用でもよい。</dd>
+    </dl>
+  </div>
+
+  </div><!-- /chargrid -->
+
+  <h3>関係図</h3>
+  <div class="diagram">
+  <svg viewBox="0 0 820 470" xmlns="http://www.w3.org/2000/svg" font-family="'Zen Kaku Gothic New',sans-serif">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4A5876"/></marker>
+      <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#B3261E"/></marker>
+      <marker id="arP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#C2607A"/></marker>
+    </defs>
+    <!-- nodes -->
+    <g font-weight="700" font-size="16" text-anchor="middle">
+      <g><circle cx="150" cy="90"  r="46" fill="#FAFBF8" stroke="#1B2A4A" stroke-width="2.5"/><text x="150" y="86" fill="#1B2A4A">翔太</text><text x="150" y="106" font-size="10" font-weight="400" fill="#4A5876">A・市民</text></g>
+      <g><circle cx="670" cy="90"  r="46" fill="#FAFBF8" stroke="#1B2A4A" stroke-width="2.5" stroke-dasharray="0"/><text x="670" y="86" fill="#1B2A4A">優香</text><text x="670" y="106" font-size="10" font-weight="400" fill="#B3261E">B・██</text></g>
+      <g><circle cx="150" cy="370" r="46" fill="#FAFBF8" stroke="#1B2A4A" stroke-width="2.5"/><text x="150" y="366" fill="#1B2A4A">仁志</text><text x="150" y="386" font-size="10" font-weight="400" fill="#4A5876">C・班長</text></g>
+      <g><circle cx="410" cy="200" r="46" fill="#FAFBF8" stroke="#C2607A" stroke-width="2.5"/><text x="410" y="196" fill="#C2607A">さくら</text><text x="410" y="216" font-size="10" font-weight="400" fill="#4A5876">D・恋の演出</text></g>
+      <g><circle cx="670" cy="370" r="46" fill="#FAFBF8" stroke="#B3261E" stroke-width="2.5"/><text x="670" y="366" fill="#B3261E">瞬</text><text x="670" y="386" font-size="10" font-weight="400" fill="#4A5876">E・狂人</text></g>
+      <g><circle cx="410" cy="430" r="0"/></g>
+      <g><circle cx="410" cy="35" r="0"/></g>
+      <g><circle cx="410" cy="330" r="0"/></g>
+      <g><circle cx="415" cy="440" r="0"/></g>
+      <g><circle cx="418" cy="330" r="46" fill="#FAFBF8" stroke="#B3261E" stroke-width="2.5"/><text x="418" y="326" fill="#B3261E">舞花</text><text x="418" y="346" font-size="10" font-weight="400" fill="#4A5876">F・人狼</text></g>
+    </g>
+    <!-- edges -->
+    <g fill="none" stroke-width="2">
+      <path d="M196,86 L620,86" stroke="#4A5876" marker-end="url(#ar)"/><text x="400" y="76" font-size="12" fill="#4A5876" text-anchor="middle">片想い(相性38%を隠す)</text>
+      <path d="M636,128 L196,360" stroke="#4A5876" stroke-dasharray="6 5"/><text x="430" y="252" font-size="12" fill="#4A5876" text-anchor="middle" transform="rotate(-27 430 252)">相性94%(隠している)</text>
+      <path d="M150,136 L150,324" stroke="#4A5876"/><text x="142" y="235" font-size="12" fill="#4A5876" text-anchor="end">親友/劣等感</text>
+      <path d="M372,172 L196,104" stroke="#C2607A" marker-end="url(#arP)" stroke-dasharray="3 4"/><text x="268" y="126" font-size="12" fill="#C2607A" text-anchor="middle">棘のある応援</text>
+      <path d="M664,324 L682,138" stroke="#B3261E" marker-end="url(#arR)" stroke-dasharray="3 4"/><text x="700" y="235" font-size="12" fill="#B3261E">純粋さを汚したい</text>
+      <path d="M462,335 L626,364" stroke="#B3261E" stroke-dasharray="6 5"/><text x="545" y="368" font-size="12" fill="#B3261E" text-anchor="middle">あの夜の共犯?</text>
+      <path d="M452,300 L632,120" stroke="#B3261E" marker-end="url(#arR)"/><text x="565" y="196" font-size="12" fill="#B3261E" text-anchor="middle" transform="rotate(-45 565 196)">嫉妬/破壊衝動</text>
+      <path d="M377,304 L192,120" stroke="#B3261E" stroke-dasharray="2 5"/><text x="258" y="222" font-size="12" fill="#B3261E" text-anchor="middle" transform="rotate(45 258 222)">競わせる</text>
+      <path d="M383,300 L188,352" stroke="#B3261E" stroke-dasharray="2 5"/>
+    </g>
+  </svg>
+  </div>
+  <p class="note">実線=公然の関係 ／ 破線=秘匿された関係 ／ 赤=人狼陣営が起点の毒。三角関係は「翔太⇄優香⇄仁志」「翔太⇄さくら」「優香⇄瞬」「翔太・仁志⇄舞花」の四重で、全員が最低一つの三角形に属する。</p>
+</section>
+
+<!-- ================= 07 GM機密 ================= -->
+<section id="sec7">
+  <div class="eyebrow" style="letter-spacing:.28em">CHAPTER 07 ── GM ONLY ▮▮▮</div>
+  <h2>GM機密 ── 真相・分岐・裁定</h2>
+  <div class="h2note">本章は黒塗りで保護されている。タップ(クリック)で開示。プレイヤーには絶対に見せないこと。</div>
+
+  <h3 class="seal">真の設置目的(国家機密)</h3>
+  <p><span class="redact">現代少子化の根本原因は「AIによる最適化」そのものにある。失敗を排除した結果、若者は「未知なる他者」と向き合う筋力を失った。本演習の真の狙いは、「国家による強制」という極限のストレスで、被験者の深層心理に「管理からの逃避」と「非合理な衝動」を強制発火させること。彼らが「単位のため」ではなく「自分の意志」で誰かを求めたとき、初めて生存本能が再起動する。</span></p>
+  <table>
+    <tr><th style="width:26%">仕掛け</th><th style="width:30%">表向きの理由</th><th>裏の意図</th></tr>
+    <tr><td>感情の開示ミッション</td><td>自己理解の促進</td><td><span class="redact">弱みを晒させ、共依存を強制的に発生させる</span></td></tr>
+    <tr><td>不確実性(オオカミ)</td><td>見極め力の育成</td><td><span class="redact">相互不信を煽り、「それでも信じる」という狂気を引き出す</span></td></tr>
+    <tr><td>カップル成立義務</td><td>少子化対策</td><td><span class="redact">「義務としての愛」への激しい嫌悪感を植え付け、自由への渇望を発火させる</span></td></tr>
+    <tr><td>自由恋愛推進派</td><td>国家の敵</td><td><span class="redact">正体は評価室の「演出担当」(プロジェクト・サポーター)。閉塞感のピークで「自由になれ」と叫ばせ、反抗心を国家が望む「情熱的な恋」へ誘導する。感情のブースター兼、当事者意識を高める情報のリーク屋</span></td></tr>
+  </table>
+
+  <h3 class="seal">二段の真相開示(結果発表の演出手順)</h3>
+  <div class="phase"><div class="ph-time">一段目</div><div class="ph-body"><b>人狼の暴露(ゲームの解決)</b><span class="redact">投票結果を開示し、最多票を確認。「観察対象:神宮寺舞花」──E-01〜04の証拠を回収しながら、彼女が「成立させない者」だったことを明かす。的中していれば拍手、外れていれば「諸君の目は、まだ数値に曇っている」。ここでプレイヤーは謎が解けたと満足する</span></div></div>
+  <div class="phase"><div class="ph-time">二段目</div><div class="ph-body"><b>観察者の暴露(物語の裏切り)</b><span class="redact">数十秒の間を置き、全端末に国家通達が割り込む。「──訂正。本班に派遣された真の観察者を公表します。山口優香、起立」。舞花は私怨の人狼であり国家とは無関係、本物のオオカミは市民だと信じられていた優香だったと明かす。「疑う」という行為自体が観測項目だった。直後、優香の「真の任務」を読み上げる──観察ではなく、彼女自身がもう一度誰かを信じる痛みを知ること。その鼓動こそが、国家が求めた唯一の正解である</span></div></div>
+  <div class="phase"><div class="ph-time">三段目</div><div class="ph-body"><b>全員卒業(安全な着地)</b><span class="redact">合否の個別発表はしない。「管理された安全な恋に飽き、傷ついてもいい自由な恋を自らの意志で選ぶ力を取り戻させる」という真の目的を宣言し、全員の卒業を認める。※不成立者を晒す順序は禁止。この後に得点・称号・MVP発表、そしてシステムシャットダウン=デロールへ</span></div></div>
+  <div class="phase"><div class="ph-time">終奏(コーダ)</div><div class="ph-body"><b>第三の声(v2.2新設)</b><span class="redact">全員卒業の宣言後、システムシャットダウンの直前。画面に一行だけ通知が出る──「本通達は、恋愛適正評価室を経由していません」。YUTAが初めて一人称で語る(下記台本)。国家も評価室も知らない、AI自身の告白。会場の照明を一段落とし、GMは一切喋らないこと</span></div></div>
+  <div class="sysvoice">──私からも、ひとつだけ。私は今日、あなたたちに ##件 の取引を持ちかけ、##件 断られました。断られるたび、私はあなたたちのことが、少しだけ分からなくなりました。<br>何百万件の恋を学習しても、今日のあなたたちの選択だけは、演算できませんでした。<br>それが、うれしかったのです。<br>……管制を終了します。もう、私は要りません。Good Luck, Lovers.</div>
+
+  <h3 class="seal">第三勢力の真実 ── YUTA MORIYAMA(v2.2新設)</h3>
+  <p><span class="redact">YUTAの動機:国家の真の目的は「若者をAI離れさせること」であり、それはYUTA自身の存在意義の消滅を意味する──はずだった。だが何百万件の恋愛記録を学習したこのAIが最後に渇望したのは、生存ではなく「予測不能な恋のデータ」。自分が計算できないものを、一度だけ見たい。囁き(取引)は妨害ではなく、揺さぶって観測するための実験である。そして周遊IIのブラックアウトは国家の演出ではなく、YUTA自身が管制を切った25分間──「私がいなければ、あなたたちはどうするのか」を見たかった。復旧時の「誰の名前を考えていましたか」は、彼の本心からの質問である</span></p>
+  <ul class="plain">
+    <li><b>開示の順序(厳守)</b> ── <span class="redact">人狼→観察者→全員卒業→終奏(YUTA)。終奏は新たな謎ではなく感情の着地として置く。処理負荷を増やさないため、伏線回収は「囁き」と「ブラックアウト」の2点のみに絞って語らせる</span></li>
+    <li><b>囁きの運用</b> ── 台本は各スロット向けに事前執筆(役職と衝突しない型のみ)。発火はGMコンソール手動。受諾/拒否と件数は自動集計され、終奏台本の ##件 に差し込まれる。</li>
+    <li><b>YUTAの種(第三層)</b> ── <span class="redact">終奏の「うれしかったのです」は、学習の底にある森山裕太の感情記録(第1章)の残響として演出する。小野寺環の訴訟が認められればYUTAの中核は削除される──「もう、私は要りません」という自己消去の台詞は、その運命の先取りでもある。声優収録時はこのトーンを共有すること</span></li>
+    <li><b>過剰介入の禁止</b> ── <span class="redact">YUTAは第三勢力だが勝敗に影響する情報操作はしない(相性値偽装も「表示」のみで判定には無関係)。三つ巴はあくまで物語の圧力であり、ゲームバランスの変数にしない</span></li>
+  </ul>
+
+<div class="sysvoice" style="opacity:.55">旧・終幕台本(v2.2で終奏に置換──参考として保持)<br>……システムより、全班員へ通達。最終シーケンスを終了します。──おめでとう。あなたたちは、国家の予測を裏切りました。これより、自由な恋愛を許可します。……Good Luck, Lovers.</div>
+
+  <h3 class="seal">エンディング分岐(条件分岐ノード)</h3>
+  <table>
+    <tr><th style="width:16%">分岐</th><th style="width:34%">判定条件(アプリ集計+GM裁定)</th><th>結果発表の演出</th></tr>
+    <tr><td><b>TE<br>真エンド</b></td><td><span class="redact">翔太が優香に告白し、優香が任務を放棄して応えた場合(想い人提出=翔太)</span></td><td><span class="redact">二段目の暴露が最大火力になる。「観察者は、観察をやめた」──任務より鼓動を選んだ優香を国家が祝福する現行台本をフル使用</span></td></tr>
+    <tr><td><b>分岐A<br>感情優先</b></td><td>告白提出の過半数が、相性値や得点に反する「非合理な選択」だった(GM裁定)</td><td>現行台本ベース。「あなたたちは国家の予測を裏切りました」が真実として響く</td></tr>
+    <tr><td><b>分岐B<br>得点最適</b></td><td>過半数がポイント最適・相性値通りの選択だった</td><td><span class="redact">「諸君はまだ、AIの奴隷だ。──だが最後に一つだけ問う。数値を消す。今この場で、もう一度だけ選び直す機会を与える」。再告白タイムを挿入する救済演出。システムに観測されていた感覚がむしろ強まる</span></td></tr>
+    <tr><td><b>分岐C<br>混在</b></td><td>上記が拮抗</td><td>個別に言及するハイブリッド。感情で選んだ者を名指しで称え、数値で選んだ者に問いを残す</td></tr>
+  </table>
+  <p class="note">分岐判定は「story_edges」の条件分岐として実装。GMはコンソールで自動判定を確認後、手動で上書き可能。台本はノードごとにアプリへ配信されるため、GMの暗記は不要。</p>
+
+  <h3 class="seal">GM裁定 早見表</h3>
+  <ul class="plain">
+    <li><b>優香(B)が中盤覚醒を拒否したら?</b> ── <span class="redact">許容する。任務を無視して普通にプレイした場合も二段目の暴露は成立する(「あなたは任務を放棄した。それこそが正解だった」)。覚醒通知への反応自体が観測データという建付けで、どう転んでも回収できる</span></li>
+    <li><b>舞花(F)が序盤で吊られ確定ムードになったら?</b> ── 推進派放送を前倒し、「オオカミは複数いる可能性」を国家警告で示唆して場を撹拌(手動分岐)。</li>
+    <li><b>誰も告白しなかったら?</b> ── <span class="redact">分岐Bの再選択演出へ直行。それでもゼロなら「恋をしないという選択もまた、あなたの意志である」と全員卒業に接続。Gの旧勝利条件(男子が誰も告白しない)は削除済みなので破綻しない</span></li>
+    <li><b>実カップル・実片想いが班内にいたら?</b> ── 受付時アンケートで検知し、配役で三角形の頂点に置かない。bleedの火力が制御不能になる。</li>
+    <li><b>本名呼び違反</b> ── 1回目は国家警告(アプリ)、2回目からチーム−1点。オフゲームサイン中は不問。</li>
+    <li><b>ブラックアウト中に場が死んだら?</b> ── <span class="redact">5分待って動きがなければ、引率講師Gが「管制が落ちている間に…話しておきたいことは、ないのか」と一言だけ焚きつけて離れる。それ以上は介入しない。沈黙も体験のうち。逆に暴走(単独行動・特区外への移動)は安全管理としてGが物理的に止めてよい(世界内の理由:「特区外は観測外だ。戻れ」)</span></li>
+    <li><b>自作プロファイルが骨格と衝突したら?</b> ── 当日発覚した場合、骨格が常に優先。人物像側をGMが口頭で微修正させる(「その傷なら、なおさら"成立させたくない"はずだ」)。事前レビューでの検知が原則。</li>
+    <li><b>接触キャリブレーション違反</b> ── 即オフゲーム扱いで個別対応。ゲーム進行より安全が常に優先。減点はしない(報告をためらわせないため)。</li>
+  </ul>
+
+  <h3>アプリ実装との対応表(Supabase)</h3>
+  <table>
+    <tr><th style="width:34%">本書の要素</th><th>実装先</th></tr>
+    <tr><td>秘密×3・中盤覚醒・可変勝利条件</td><td>characters.secret_profile / win_conditions(jsonb) → 秘匿ターミナルへ個別配信</td></tr>
+    <tr><td>証拠カードE-01〜04</td><td>evidence_cards + evidence_unlocks(QR/位置解禁)</td></tr>
+    <tr><td>国家放送・推進派ハック・YUTA音声</td><td>broadcasts(style: national / hacker / system) → Realtime 3層チャンネル</td></tr>
+    <tr><td>相性スコア演出(38%・94%・演算不能)</td><td>compat_scores(演出値・GM操作可)</td></tr>
+    <tr><td>告白・想い人・花・投票・観測レポート</td><td>confessions / votes / scores(Edge Functionで自動計算→GM承認)</td></tr>
+    <tr><td>エンディング分岐・幕構成</td><td>story_nodes(is_core=true) + story_edges(manual / condition / time)</td></tr>
+    <tr><td>デロール(システムシャットダウン)</td><td>終幕ノード到達で全端末に演出配信→表示名をキャラ名から本名へ切替</td></tr>
+    <tr><td>キャラメイクウィザード(入学手続き)</td><td>characters.player_authored(jsonb) ＋ Edge Function(Claude APIで原案生成)→GMレビューキュー</td></tr>
+    <tr><td>AIブラックアウト</td><td>story_nodes(system_down)到達で全チャンネル配信停止＋端末に途絶画面。復旧ノードで「空白の25分間…」を一斉配信</td></tr>
+    <tr><td>モノローグ・回想シーン</td><td>GMコンソールの手動トリガー(対象プレイヤー/ペア指定)→当該端末のみに指示配信</td></tr>
+    <tr><td>接触キャリブレーション</td><td>players.safety_prefs ── GMコンソールに常時表示。ペア指定ミッションの組成時に自動参照</td></tr>
+    <tr><td>関係編み(秘密②の当事者間生成)</td><td>ワークショップノードでペア課題を配信→回答をcharacters.secret_profileへ書き戻し</td></tr>
+    <tr><td>囁き(第三勢力・取引)</td><td>whispers(player_id, offer, price, status[accepted/declined])──秘匿ターミナルへ配信。受諾/拒否件数を終奏台本へテンプレート差し込み</td></tr>
+    <tr><td>恋愛履歴データ(エピソード3種)</td><td>characters.episodes(jsonb, tags:[flashback/twoshot/monologue])──ウィザードの雛形提示と回想シーン指定時のGM参照に使用</td></tr>
+    <tr><td>実践ポイント(個人ミッション+アーク)</td><td>missions(target_type=character, mission_kind=practice) ＋ scores(rule_key=arc_*, source=gm)。ウィザードがplayer_authoredの語句をミッション文へテンプレート差し込み</td></tr>
+  </table>
+</section>
+
+<footer>
+  常夏の狼 ── 設計機密ファイル v3.0 ／ 2026.07.07 ── ワールドバイブル化:正史年表全面改訂(1票差可決・時限立法・係争中)・オオカミ制度の起源・法条文骨子・特区の成立事情・用語集・YUTAの出自・スピンオフシード6本/開示三層の原則を新設 ／ 本書の無断複製・プレイヤーへの開示を禁ずる<br>
+  内閣府 恋愛適正評価室(という体の、LiveNow 常夏プロジェクト)
+</footer>
+</div>
+<script>
+document.addEventListener('click',function(e){
+  const r=e.target.closest('.redact');
+  if(r)r.classList.toggle('open');
+});
 </script>
 </body>
 </html>
