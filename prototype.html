@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>常夏の狼 ── 進行アプリ プロトタイプ</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --term:#0D1321; --term2:#111A2E; --phos:#9BE8DB; --phos-dim:#5A9E94;
+  --seal:#D64545; --seal-deep:#B3261E; --hack:#E4405F;
+  --paper:#EFF1EC; --ink:#1B2A4A; --line:#22304C; --ok:#7FD196; --warn:#E8C468;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#070B14;color:var(--phos);font-family:'Zen Kaku Gothic New',sans-serif;font-size:14px;line-height:1.8;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+/* ===== プロトタイプ操作バー(世界外) ===== */
+#protobar{background:#000;border-bottom:1px solid #333;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:300}
+#protobar .pb-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.25em;color:#888}
+#protobar select{background:#111;color:#eee;border:1px solid #444;padding:6px 10px;font-size:13px;font-family:inherit}
+#protobar .pb-note{font-size:11px;color:#666;margin-left:auto}
+
+/* ===== プレイヤー端末フレーム ===== */
+#playerwrap{display:flex;justify-content:center;padding:26px 10px 60px}
+.phone{width:min(400px,100%);background:var(--term);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);position:relative;min-height:740px;display:flex;flex-direction:column}
+.phone::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(155,232,219,.025) 2px 4px);z-index:5}
+
+/* ヘッダー */
+.p-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:var(--term2)}
+.p-sys{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.28em;color:var(--phos-dim);display:flex;align-items:center;gap:8px}
+.p-sys .dot{width:7px;height:7px;border-radius:50%;background:var(--phos);animation:blink 2.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.p-name{font-family:'Shippori Mincho',serif;font-size:21px;font-weight:800;color:#EFF1EC;letter-spacing:.1em;margin-top:6px}
+.p-name small{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--phos-dim);letter-spacing:.2em;margin-left:10px}
+.p-phase{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--phos);margin-top:4px;letter-spacing:.12em}
+
+/* フィード */
+.p-body{flex:1;overflow-y:auto;padding:14px 14px 90px;scroll-behavior:smooth}
+.card{background:var(--term2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px;animation:rise .4s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card .c-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.25em;color:var(--phos-dim);display:block;margin-bottom:6px}
+.card .c-title{font-weight:700;color:#EFF1EC;font-size:14.5px;margin-bottom:4px}
+.card .c-text{font-size:13px;color:#C7D3D0}
+.card .c-pt{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--warn);margin-top:6px}
+.card .c-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:transparent;border:1px solid var(--phos);color:var(--phos);padding:7px 14px;border-radius:4px;font-size:12.5px;letter-spacing:.06em;transition:.2s}
+.btn:hover{background:rgba(155,232,219,.12)}
+.btn.done{border-color:var(--ok);color:var(--ok);pointer-events:none}
+.btn.ghost{border-color:#3A4A6A;color:#8FA0BE}
+.btn.red{border-color:var(--seal);color:var(--seal)}
+.btn:focus-visible{outline:2px solid var(--phos);outline-offset:2px}
+
+/* 放送カード */
+.bc-national{border-left:4px solid var(--phos);background:#0F1B2E}
+.bc-hacker{border-left:4px solid var(--hack);background:#1A0B10}
+.bc-hacker .c-tag{color:var(--hack)}
+.bc-hacker .c-text{color:#F2BBC8}
+.bc-yuta{border-left:4px solid var(--phos-dim);font-family:'IBM Plex Mono',monospace}
+.bc-yuta .c-text{color:var(--phos);font-size:12.5px}
+.bc-seal{border-left:4px solid var(--seal);background:#1D1016}
+.bc-seal .c-tag{color:var(--seal)}
+
+/* タブバー */
+.p-tabs{position:absolute;bottom:0;left:0;right:0;background:var(--term2);border-top:1px solid var(--line);display:flex;z-index:6}
+.p-tabs button{flex:1;background:none;border:none;color:#7C8DA8;padding:12px 4px 14px;font-size:11px;letter-spacing:.1em;font-family:'IBM Plex Mono',monospace;position:relative}
+.p-tabs button.on{color:var(--phos)}
+.p-tabs button.on::before{content:"";position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--phos)}
+.p-tabs button .bdg{position:absolute;top:6px;right:14%;background:var(--seal);color:#fff;font-size:9px;border-radius:8px;padding:0 5px}
+
+/* 相性 */
+.compat-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.compat-row .cn{width:64px;font-size:12.5px;color:#DCE4E2;font-weight:700}
+.compat-bar{flex:1;height:9px;background:#1A2440;border-radius:5px;overflow:hidden}
+.compat-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--phos-dim),var(--phos));border-radius:5px;transition:width 1s ease}
+.compat-val{width:64px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.compat-val.err{color:var(--seal);letter-spacing:.05em}
+
+/* 秘匿 */
+.sec-block{border:1px dashed #3A4A6A;border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.sec-block .s-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.3em;color:var(--seal);display:block;margin-bottom:6px}
+.sec-block p{font-size:13px;color:#C7D3D0;margin-bottom:6px}
+.sec-block p b{color:#EFF1EC}
+
+/* 証拠 */
+.ev{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px;background:var(--term2)}
+.ev.locked{opacity:.45;filter:grayscale(1)}
+.ev .e-no{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.25em;color:var(--warn)}
+.ev .e-title{font-weight:700;color:#EFF1EC;margin:2px 0 4px}
+.ev .e-text{font-size:12.5px;color:#C7D3D0}
+
+/* 提出フォーム */
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pick button{border:1px solid #3A4A6A;background:none;color:#C7D3D0;padding:7px 13px;border-radius:20px;font-size:12.5px}
+.pick button.sel{border-color:var(--phos);color:var(--phos);background:rgba(155,232,219,.08)}
+
+/* ブラックアウト */
+#blackout{position:absolute;inset:0;background:#000;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+#blackout.on{display:flex}
+#blackout .bo-title{font-family:'IBM Plex Mono',monospace;color:#666;font-size:13px;letter-spacing:.4em;animation:flick 3s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.2}96%{opacity:.8}98%{opacity:.1}}
+#blackout .bo-sub{color:#444;font-size:11px;margin-top:14px;line-height:2}
+
+/* トースト */
+#toast{position:absolute;top:14px;left:14px;right:14px;z-index:60;pointer-events:none}
+.toast-item{background:#000C;border:1px solid var(--phos-dim);color:var(--phos);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:9px 13px;border-radius:6px;margin-bottom:8px;animation:rise .3s ease;backdrop-filter:blur(4px)}
+
+/* デロール */
+.phone.shutdown .p-body,.phone.shutdown .p-tabs{filter:grayscale(1) brightness(.7)}
+
+/* ===== GMコンソール ===== */
+#gmwrap{max-width:1080px;margin:0 auto;padding:26px 18px 80px}
+.gm-h{font-family:'Shippori Mincho',serif;font-weight:800;font-size:24px;color:#EFF1EC;letter-spacing:.1em;margin-bottom:4px}
+.gm-sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.25em;color:var(--seal);margin-bottom:22px}
+.gm-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.gm-grid{grid-template-columns:1fr}}
+.gm-panel{background:var(--term2);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.gm-panel h3{font-size:13px;color:#EFF1EC;letter-spacing:.15em;font-family:'IBM Plex Mono',monospace;margin-bottom:12px;border-left:3px solid var(--seal);padding-left:10px}
+.gm-panel h3.teal{border-left-color:var(--phos)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.steps button{border:1px solid #3A4A6A;background:none;color:#8FA0BE;padding:7px 11px;border-radius:5px;font-size:12px}
+.steps button.now{border-color:var(--phos);color:var(--phos);background:rgba(155,232,219,.08)}
+.steps button.past{border-color:#2A3854;color:#54658A}
+.gm-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
+.gm-row .lbl{font-size:12px;color:#8FA0BE;width:110px}
+.gmlog{max-height:220px;overflow-y:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8FA0BE;line-height:1.9}
+.gmlog div b{color:var(--phos)}
+.tally{font-size:12.5px;color:#C7D3D0}
+.tally b{color:var(--warn)}
+.queue-item{border:1px solid var(--line);border-radius:6px;padding:9px 12px;font-size:12.5px;color:#C7D3D0;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="protobar">
+  <span class="pb-label">PROTOTYPE ── 視点切替</span>
+  <select id="roleSel" onchange="setRole(this.value)">
+    <option value="gm">GMコンソール</option>
+    <option value="A">端末:翔太の器(A)</option>
+    <option value="B" selected>端末:優香の器(B)</option>
+    <option value="C">端末:仁志の器(C)</option>
+    <option value="D">端末:さくらの器(D)</option>
+    <option value="E">端末:瞬の器(E)</option>
+    <option value="F">端末:舞花の器(F)</option>
+  </select>
+  <span class="pb-note">本番はSupabase Realtimeで各自の実機に配信。ここでは全端末を1画面でシミュレート。</span>
+</div>
+
+<div id="playerwrap"></div>
+<div id="gmwrap" style="display:none"></div>
+
+<script>
+/* ================= データ ================= */
+const CHARS = {
+  A:{name:'瀬戸 翔太', kana:'SETO SHOTA', role:'市民', win:'告白してカップル成立 +6 ／ 人狼に投票 +4',
+     secrets:['優香との相性は38%。7回受け直した。全部低かった。この数値を隠せ。','仁志が班員全員の「観測ノート」を持っていることを、あなたは知ってしまっている。','〔断片〕出発前夜、舞花の端末が全員に対し「演算不能」と表示されるのを見た。'],
+     whisper:{offer:'あなたの想い人の、現在の相性上位3名をお教えします。',price:'対価:次の心情報告に、嘘をひとつ混ぜなさい。'}},
+  B:{name:'山口 優香', kana:'YAMAGUCHI YUKA', role:'市民', win:'想い人に告白され成立 +6 ／ 人狼に投票 +2 ／ 最多票を回避 +2',
+     secrets:['「AIマッチング未登録」は嘘。あの別れも、相性値の更新のせいだった。','内閣府から「観察協力」の打診メールを受け取ったことがある。断ったつもりでいる。','〔断片〕舞花が「二度と本気にならない」と誓った夜のことを、風の噂で知っている。'],
+     whisper:{offer:'瀬戸翔太が、あなたの名前を検索した回数をお教えします。',price:'対価:次のツーショットで、私が指定する質問をしなさい。'}},
+  C:{name:'高本 仁志', kana:'TAKAMOTO HITOSHI', role:'市民・班長', win:'告白して成立 +5 ／ 人狼に投票 +4 ／ 正しい情報提示 +1',
+     secrets:['班員全員の言動を記録した「観測ノート」を持っている。露見すれば軽蔑される。','優香との相性指数は94%。誰にも──特に翔太に──言えていない。','〔断片〕受講登録データに1名だけ「単位:既得」の記録。その者は合格する必要がない。'],
+     whisper:{offer:'94%という数値の、算出根拠ログを開示します。',price:'対価:あなたの観測ノートの写しを、私にも。'}},
+  D:{name:'桃井 さくら', kana:'MOMOI SAKURA', role:'キューピット', win:'指定2人を成立させる +8 ／ 最多票回避 +2 ／ 被告白 −1/人',
+     secrets:['ドキュメンタリーは建前。撮りたいのは「翔太が最後に誰を選ぶのか」。','キューピット指定の本命は「翔太と優香」。それが自分の恋への決別になると思い込もうとしている。','〔断片〕昨夜、「絶対に、成立なんてさせない」という独り言を録音してしまった。'],
+     whisper:{offer:'あなたのカメラに映っていない場所で起きたことを、1件だけお教えします。',price:'対価:その録音データを、私にも提出しなさい。'}},
+  E:{name:'如月 瞬', kana:'KISARAGI SHUN', role:'狂人', win:'自分が成立 +4 ／ 人狼が告白される +2×最大3',
+     secrets:['「君だけは特別」は全員に言っている。無自覚ではなく、戦略。','スケッチブックに全員の「恋に落ちる瞬間」の観察メモがある。見つかれば疑われる。','舞花の過去を知っている。彼女が人狼だと確信したら、守るように立ち回れ。'],
+     whisper:{offer:'今日、あなたを「不気味」と報告した人数をお教えします。',price:'対価:スケッチブックの1頁を、私に見せなさい。'}},
+  F:{name:'神宮寺 舞花', kana:'JINGUJI MAIKA', role:'人狼', win:'最多票回避 +4 ／ A・Cからの被告白 +2/+2 ／ 成立阻止 +2 ／ 観測レポート +1×2',
+     secrets:['あなたが人狼。誰とも成立してはならない。国家の任務ではない──私怨による、静かな復讐。','この試験の単位は既に持っている。参加は自らの意思。','観測レポート権:「誰が誰に告白するか」を投票前にGMへ予測提出できる。'],
+     whisper:{offer:'あなたを疑う発言をひとつ、通信障害で握り潰します。',price:'対価:観測レポートの写しを、私にも。'}}
+};
+const ORDER = ['A','B','C','D','E','F'];
+const COMPAT = { // 表示用演出値
+  A:{B:38,C:71,D:82,E:44,F:67}, B:{A:38,C:94,D:60,E:52,F:31},
+  C:{A:71,B:94,D:48,E:39,F:58}, D:{A:82,B:60,C:48,E:66,F:41},
+  E:{A:44,B:52,C:39,D:66,F:77}, F:{A:67,B:31,C:58,D:41,E:77}
+};
+const PHASES = ['⓪事前登録','①開講ワークショップ','②周遊I ── アヤラモール','③周遊II ── オスメニア','④集結 ── サンペドロ要塞','⑤オオカミ投票','⑥告白','⑦開示・結果発表'];
+const EVIDENCE = [
+  {no:'E-01',title:'受講者名簿の断片',text:'6人のうち1人の欄に「単位:既得」の印字。誰の欄かは破れて読めない。'},
+  {no:'E-02',title:'相性診断ログ',text:'ある女子受講者の全メンバー相性値が「演算不能」と表示された記録。'},
+  {no:'E-03',title:'音声記録の書き起こし',text:'「絶対に、成立なんてさせない」という女性の独り言。録音者の署名はD。'},
+  {no:'E-04',title:'評価室の内部メモ',text:'「本班の観察対象:恋愛経験豊富だが、本気にならないと決めた個体」。'}
+];
+const MISSIONS = {
+  2:{team:{title:'チームミッション:六人の共通点',text:'班全員に共通する「恋愛観」をひとつ発見し、全員の合意を得て報告せよ。',pt:'チーム +3'},
+     A:{title:'M1:数値を口にするな',text:'相性値の話題を一切出さずに、想い人との1対1を10分成立させなさい。',pt:'+2'},
+     B:{title:'M1:呑み込む',text:'「本当に?」と試す質問を一度呑み込み、相手の言葉をそのまま受け取りなさい。',pt:'+2'},
+     C:{title:'M1:宣言せよ',text:'94%のデータを「開示する」か「隠し通す」か、周遊IIまでに講師へ宣言し、遂行しなさい。',pt:'+2'},
+     D:{title:'M1:業務の遂行',text:'指定した2人のツーショットを1回以上成立させなさい。',pt:'+2'},
+     E:{title:'M1:量産',text:'「君だけは特別だ」を、本日3人以上に言いなさい。',pt:'+2'},
+     F:{title:'M1:競わせろ',text:'翔太の器・仁志の器の両方と、それぞれツーショットを成立させなさい。',pt:'+2'}},
+  3:{team:{title:'ツーショットタイム',text:'指定された相手と20分。相手の「大切なもの」の物語を聞き出しなさい。',pt:'チーム +2'},
+     A:{title:'M3:先に打ち明けろ',text:'自分の「恋愛の傷」を、想い人以外の誰かに先に打ち明けなさい。',pt:'+2'},
+     B:{title:'M2:待つな',text:'自分から誰かをツーショットに誘いなさい。',pt:'+2'},
+     C:{title:'M2:一度だけ断れ',text:'誰かに「頼りにしてる」と言われた時、一度だけ断りなさい。',pt:'+2'},
+     D:{title:'M3:カメラを置け',text:'カメラを置き、記録せずに10分間その場にいなさい。',pt:'+2'},
+     E:{title:'M2:仮面を一度外せ',text:'誰か一人にだけ、本音をひとつ明かしなさい。',pt:'+2'},
+     F:{title:'M2:向き合え',text:'優香の器と1対1で、高校時代の話をしなさい。',pt:'+2'}},
+  4:{team:{title:'花の儀',text:'女子は花を「一人にだけ」渡せる。男子は受け取った意味を、自分で決めなさい。',pt:'演出'},}
+};
+const SCRIPTS = {
+  oath:'宣誓を受理しました。感情の記録を開始します。──よい試験を。',
+  national:'《国家放送》正体不明の勢力による感傷的で無責任な扇動に惑わされないでください。単位こそが社会のパスポートです。オオカミを排除し、義務を遂行しなさい。',
+  hacker:'▓▒ 4班の諸君、聞こえるか。我々は自由恋愛推進派だ。相性数値なんてゴミ箱へ捨てろ。君の心が「この人だ」と叫ぶ相手を、自分の手で選び取れ。──その瞬間、君たちは初めて「人間」になる。 ▒▓',
+  bo_end:'──観測を再開します。空白の25分間、あなたは誰の名前を考えていましたか。',
+  awaken:'《機密解除:本通知はあなたにのみ表示されています》山口優香。あなたの受講は、観察任務です。打診への返信は不要でした。記録を続けなさい。──恋愛適正評価室',
+  reveal1:'《判定》最終投票の結果を開示します。本班の攪乱因子──人狼:神宮寺舞花。彼女は誰の恋も、成立させないために此処にいました。',
+  reveal2:'《訂正通達》──本班に派遣された、真の観察者を公表します。山口優香、起立。あなたたちの「疑い」も、観測項目でした。',
+  reveal3:'《最終判定》本試験の真の目的を開示します──管理された恋に飽き、傷ついてもいい自由な恋を、自らの意志で選ぶこと。その兆候を全員に確認。──全員、卒業です。',
+  shutdown:'管制を終了します。名札を外してください。ここから先は、あなた自身の時間です。'
+};
+
+/* ================= 状態 ================= */
+const S = {
+  role:'B', tab:'feed', phase:0,
+  feeds:{},           // key -> [{kind,tag,title,text,pt,id,status}]
+  evidence:[],        // unlocked E numbers
+  missions:{},        // id -> status: 'open'|'reported'|'approved'
+  whispers:{},        // key -> 'sent'|'accepted'|'declined'
+  awakened:false,
+  confession:{}, muse:{}, votes:{}, flower:{},
+  blackout:false, shutdown:false, log:[], badge:{}, midx:0
+};
+ORDER.forEach(k=>S.feeds[k]=[]);
+
+function log(t){const d=new Date();S.log.unshift(`[${d.toTimeString().slice(0,5)}] ${t}`);}
+function pushAll(item){ORDER.forEach(k=>pushTo(k,{...item,id:item.id?item.id+'_'+k:undefined}));}
+function pushTo(k,item){S.feeds[k].unshift({...item});S.badge[k]=(S.badge[k]||0)+1;}
+
+/* ================= 進行ロジック ================= */
+function setPhase(n){
+  if(n<=S.phase && n!==0) {S.phase=n; render(); return;}
+  S.phase=n; log('フェーズ移行: '+PHASES[n]);
+  if(n===1){
+    S.evidence=['E-01'];
+    pushAll({kind:'yuta',tag:'YUTA MORIYAMA',title:'開講',text:SCRIPTS.oath});
+    pushAll({kind:'sys',tag:'EVIDENCE',title:'証拠E-01が解禁されました',text:'「証拠」タブを確認してください。'});
+  }
+  if(n===2||n===3){
+    const set=MISSIONS[n];
+    pushAll({kind:'mission',tag:'TEAM MISSION',title:set.team.title,text:set.team.text,pt:set.team.pt});
+    ORDER.forEach(k=>{ if(set[k]){const id='m'+(S.midx++);S.missions[id]='open';
+      pushTo(k,{kind:'mission',tag:'PERSONAL ── 秘匿指令',title:set[k].title,text:set[k].text,pt:set[k].pt,id});}});
+  }
+  if(n===4){
+    pushAll({kind:'mission',tag:'CEREMONY',title:MISSIONS[4].team.title,text:MISSIONS[4].team.text,pt:'演出'});
+    pushAll({kind:'submit',tag:'SUBMIT ── 秘匿提出',title:'最終提出',text:'男子:告白する相手を提出。女子:告白されたい相手(想い人)を提出。'});
+  }
+  if(n===5){
+    pushAll({kind:'vote',tag:'JUDGEMENT',title:'オオカミ投票',text:'この班の人狼だと思う者に、一票を投じなさい。結果の開示は──告白の、後に。'});
+  }
+  if(n===6){
+    pushAll({kind:'yuta',tag:'YUTA MORIYAMA',title:'告白の作法',text:'相性値カード(学生証)を、相手の目の前で破りなさい。数値を破壊した者にのみ、言葉を許可します。'});
+  }
+  render();
+}
+
+/* GM操作 */
+function gmBroadcast(type){
+  if(type==='national'){pushAll({kind:'national',tag:'国家放送',title:'システム警告',text:SCRIPTS.national});log('国家放送を送信');}
+  if(type==='hacker'){pushAll({kind:'hacker',tag:'不明な発信源 ── 通信混入',title:'',text:SCRIPTS.hacker});log('推進派ハックを送信');}
+  render();
+}
+function gmEvidence(no){
+  if(!S.evidence.includes(no)){S.evidence.push(no);pushAll({kind:'sys',tag:'EVIDENCE',title:'証拠'+no+'が解禁されました',text:'「証拠」タブを確認してください。'});log('証拠'+no+'解禁');render();}
+}
+function gmBlackout(on){
+  S.blackout=on;
+  if(!on){pushAll({kind:'yuta',tag:'YUTA MORIYAMA',title:'管制復旧',text:SCRIPTS.bo_end});log('ブラックアウト復旧');}
+  else log('ブラックアウト開始(25分)');
+  render();
+}
+function gmAwaken(){
+  if(S.awakened)return; S.awakened=true;
+  pushTo('B',{kind:'seal',tag:'▮ 機密解除',title:'観察任務',text:SCRIPTS.awaken});
+  log('優香の器へ覚醒通知を送信'); render();
+}
+function gmWhisper(k){
+  if(S.whispers[k])return; S.whispers[k]='sent';
+  const w=CHARS[k].whisper;
+  pushTo(k,{kind:'whisper',tag:'……私です。誰にも聞こえていません',title:'取引の提案',text:w.offer+' '+w.price,id:'w_'+k});
+  log('囁きを送信 → '+CHARS[k].name); render();
+}
+function gmMono(k){pushTo(k,{kind:'seal',tag:'DIRECTION',title:'モノローグ指名',text:'講師があなたの肩を叩く。いまの内心を、声に出して独白しなさい。他の者には聞こえていない。'});log('モノローグ指名 → '+CHARS[k].name);render();}
+function gmFlash(pair){pushTo(pair[0],{kind:'seal',tag:'DIRECTION',title:'回想シーン',text:CHARS[pair[1]].name+'と、二人の過去のあの場面を1分間だけ再演しなさい。'});pushTo(pair[1],{kind:'seal',tag:'DIRECTION',title:'回想シーン',text:CHARS[pair[0]].name+'と、二人の過去のあの場面を1分間だけ再演しなさい。'});log('回想シーン指名: '+CHARS[pair[0]].name+' × '+CHARS[pair[1]].name);render();}
+function gmReveal(step){
+  if(step===1)pushAll({kind:'national',tag:'判定開示 ── 一段目',title:'人狼',text:SCRIPTS.reveal1});
+  if(step===2)pushAll({kind:'seal',tag:'訂正通達 ── 二段目',title:'真の観察者',text:SCRIPTS.reveal2});
+  if(step===3)pushAll({kind:'national',tag:'最終判定 ── 三段目',title:'全員卒業',text:SCRIPTS.reveal3});
+  if(step===4){
+    const acc=Object.values(S.whispers).filter(v=>v==='accepted').length;
+    const dec=Object.values(S.whispers).filter(v=>v==='declined').length;
+    const total=acc+dec+Object.values(S.whispers).filter(v=>v==='sent').length;
+    pushAll({kind:'yuta',tag:'本通達は、恋愛適正評価室を経由していません',title:'──私からも、ひとつだけ',
+      text:`私は今日、あなたたちに${total}件の取引を持ちかけ、${dec}件断られました。断られるたび、私はあなたたちのことが、少しだけ分からなくなりました。何百万件の恋を学習しても、今日のあなたたちの選択だけは、演算できませんでした。それが、うれしかったのです。……管制を終了します。もう、私は要りません。Good Luck, Lovers.`});
+  }
+  if(step===5){S.shutdown=true;pushAll({kind:'sys',tag:'SYSTEM SHUTDOWN',title:'デロール',text:SCRIPTS.shutdown});}
+  log('開示シーケンス: '+['','一段目(人狼)','二段目(観察者)','三段目(全員卒業)','終奏(YUTA)','シャットダウン'][step]);
+  render();
+}
+
+/* プレイヤー操作 */
+function report(id){S.missions[id]='reported';log('達成報告: '+id+'(承認待ち)');render();}
+function gmApprove(id){S.missions[id]='approved';log('GM承認: '+id);render();}
+function whisperAns(k,ans){S.whispers[k]=ans;log('囁きへの回答: '+CHARS[k].name+' → '+(ans==='accepted'?'受諾':'拒否'));render();}
+function pickConf(k,t){S.confession[k]=t;log('告白先を提出: '+CHARS[k].name+' → '+CHARS[t].name);render();}
+function pickMuse(k,t){S.muse[k]=t;log('想い人を提出: '+CHARS[k].name+' → '+CHARS[t].name);render();}
+function pickVote(k,t){S.votes[k]=t;log('投票: '+CHARS[k].name+' → '+CHARS[t].name);render();}
+function pickFlower(k,t){S.flower[k]=t;log('花を渡した: '+CHARS[k].name+' → '+CHARS[t].name);render();}
+
+/* ================= 描画 ================= */
+function setRole(r){S.role=r;S.tab='feed';if(r!=='gm')S.badge[r]=0;render();}
+function setTab(t){S.tab=t;render();}
+const esc=s=>s.replace(/</g,'&lt;');
+
+function render(){
+  document.getElementById('playerwrap').style.display = S.role==='gm'?'none':'flex';
+  document.getElementById('gmwrap').style.display = S.role==='gm'?'block':'none';
+  if(S.role==='gm'){renderGM();return;}
+  const k=S.role,ch=CHARS[k];
+  const male=['A','C','E'].includes(k);
+  let body='';
+  if(S.tab==='feed'){
+    body=S.feeds[k].map(f=>{
+      let cls={mission:'',national:'bc-national',hacker:'bc-hacker',yuta:'bc-yuta',sys:'bc-yuta',seal:'bc-seal',whisper:'bc-yuta',submit:'bc-national',vote:'bc-seal'}[f.kind]||'';
+      let actions='';
+      if(f.kind==='mission'&&f.id){
+        const st=S.missions[f.id];
+        actions=`<div class="c-actions">${st==='open'?`<button class="btn" onclick="report('${f.id}')">達成を報告</button>`:st==='reported'?`<button class="btn ghost done">講師の確認待ち…</button>`:`<button class="btn done">承認済み ✓</button>`}</div>`;
+      }
+      if(f.kind==='whisper'){
+        const st=S.whispers[k];
+        actions = st==='sent'?`<div class="c-actions"><button class="btn" onclick="whisperAns('${k}','accepted')">受諾する</button><button class="btn ghost" onclick="whisperAns('${k}','declined')">拒否する</button></div>`
+          : st==='accepted'?`<div class="c-actions"><button class="btn done">取引成立──情報は別途届きます</button></div>`
+          :`<div class="c-actions"><button class="btn ghost done">拒否した。──「賢明です。……本当に?」</button></div>`;
+      }
+      if(f.kind==='submit'){
+        const cur=male?S.confession[k]:S.muse[k];
+        actions='<div class="pick">'+ORDER.filter(x=>x!==k).map(x=>`<button class="${cur===x?'sel':''}" onclick="${male?'pickConf':'pickMuse'}('${k}','${x}')">${CHARS[x].name.split(' ')[1]}</button>`).join('')+'</div>'
+          +(!male?`<div class="c-pt" style="margin-top:8px">花を渡す(任意・一人だけ):</div><div class="pick">`+ORDER.filter(x=>['A','C','E'].includes(x)).map(x=>`<button class="${S.flower[k]===x?'sel':''}" onclick="pickFlower('${k}','${x}')">${CHARS[x].name.split(' ')[1]}</button>`).join('')+'</div>':'');
+      }
+      if(f.kind==='vote'){
+        actions='<div class="pick">'+ORDER.filter(x=>x!==k).map(x=>`<button class="${S.votes[k]===x?'sel':''}" onclick="pickVote('${k}','${x}')">${CHARS[x].name.split(' ')[1]}</button>`).join('')+'</div>'+(S.votes[k]?'<div class="c-pt">投票を受理しました。判定は、告白の後に。</div>':'');
+      }
+      return `<div class="card ${cls}"><span class="c-tag">${f.tag}</span>${f.title?`<div class="c-title">${f.title}</div>`:''}<div class="c-text">${esc(f.text)}</div>${f.pt?`<div class="c-pt">評価 ${f.pt}</div>`:''}${actions}</div>`;
+    }).join('') || '<div class="card bc-yuta"><span class="c-tag">YUTA MORIYAMA</span><div class="c-text">開講を待機しています。あなたの感情は、まだ記録されていません。</div></div>';
+  }
+  if(S.tab==='compat'){
+    body='<div class="card"><span class="c-tag">COMPATIBILITY ── 相性モニター(常時演算)</span>'+ORDER.filter(x=>x!==k).map(x=>{
+      const err=(x==='F');
+      const v=COMPAT[k][x];
+      return `<div class="compat-row"><span class="cn">${CHARS[x].name.split(' ')[1]}</span><div class="compat-bar"><i style="width:${err?0:v}%"></i></div><span class="compat-val ${err?'err':''}">${err?'演算不能':v+'%'}</span></div>`;
+    }).join('')+'<div class="c-pt" style="color:#5A9E94">※数値は最新の観測に基づき変動します。</div></div>';
+  }
+  if(S.tab==='evidence'){
+    body=EVIDENCE.map(e=>{
+      const un=S.evidence.includes(e.no);
+      return `<div class="ev ${un?'':'locked'}"><span class="e-no">${e.no} ${un?'── 解禁済':'── 未解禁'}</span><div class="e-title">${un?e.title:'████████'}</div><div class="e-text">${un?esc(e.text):'現地観測ポイントで解禁されます。'}</div></div>`;
+    }).join('');
+  }
+  if(S.tab==='secret'){
+    body=`<div class="sec-block"><span class="s-label">ROLE ── 役職</span><p><b>${ch.role}</b></p></div>
+    <div class="sec-block"><span class="s-label">WIN ── 勝利条件(秘匿)</span><p>${ch.win}</p></div>`
+    +ch.secrets.map((s,i)=>`<div class="sec-block"><span class="s-label">SECRET 0${i+1}</span><p>${esc(s)}</p></div>`).join('')
+    +(k==='B'&&S.awakened?`<div class="sec-block" style="border-color:var(--seal)"><span class="s-label">▮ 機密解除 ── 追加任務</span><p>${esc(SCRIPTS.awaken)}</p></div>`:'');
+  }
+  document.getElementById('playerwrap').innerHTML=`
+  <div class="phone ${S.shutdown?'shutdown':''}">
+    <div class="p-head">
+      <div class="p-sys"><span class="dot"></span>国家恋愛適正評価システム ── YUTA MORIYAMA ▮ ${S.shutdown?'OFFLINE':'観測中'}</div>
+      <div class="p-name">${S.shutdown?'(あなたの名前)':ch.name}<small>${ch.kana}</small></div>
+      <div class="p-phase">${PHASES[S.phase]}</div>
+    </div>
+    <div class="p-body">${body}</div>
+    <div class="p-tabs">
+      ${[['feed','指令'],['compat','相性'],['evidence','証拠'],['secret','秘匿']].map(([t,l])=>`<button class="${S.tab===t?'on':''}" onclick="setTab('${t}')">${l}${t==='feed'&&S.badge[k]&&S.tab!=='feed'?`<span class="bdg">${S.badge[k]}</span>`:''}</button>`).join('')}
+    </div>
+    <div id="blackout" class="${S.blackout?'on':''}">
+      <div class="bo-title">《 通 信 途 絶 》</div>
+      <div class="bo-sub">感情観測特区の管制が失われました。<br>復旧の見込み:不明。<br><br>──次に何をするかは、あなたたちが決めてください。</div>
+    </div>
+  </div>`;
+  if(S.tab==='feed')S.badge[k]=0;
+}
+
+function renderGM(){
+  const tally=t=>{const c={};Object.values(t).forEach(v=>c[v]=(c[v]||0)+1);return ORDER.filter(x=>c[x]).map(x=>`${CHARS[x].name.split(' ')[1]} <b>${c[x]}</b>`).join(' ／ ')||'──';};
+  const queue=Object.entries(S.missions).filter(([,v])=>v==='reported');
+  document.getElementById('gmwrap').innerHTML=`
+  <div class="gm-h">GMコンソール ── 常夏の狼</div>
+  <div class="gm-sub">RUN OF SHOW ── 4班 ／ 全裁定はログに記録されます</div>
+
+  <div class="gm-panel"><h3 class="teal">フェーズ進行(共通の幹)</h3>
+    <div class="steps">${PHASES.map((p,i)=>`<button class="${i===S.phase?'now':i<S.phase?'past':''}" onclick="setPhase(${i})">${p}</button>`).join('')}</div>
+    <div class="tally">フェーズ移行で該当ミッション・証拠が自動配信されます。枝の演出は下のトリガーで手動発火。</div>
+  </div>
+
+  <div class="gm-grid">
+    <div>
+      <div class="gm-panel"><h3>放送・演出トリガー(枝)</h3>
+        <div class="gm-row"><span class="lbl">放送</span><button class="btn" onclick="gmBroadcast('national')">国家放送</button><button class="btn red" onclick="gmBroadcast('hacker')">推進派ハック</button></div>
+        <div class="gm-row"><span class="lbl">証拠解禁</span>${EVIDENCE.map(e=>`<button class="btn ghost ${S.evidence.includes(e.no)?'done':''}" onclick="gmEvidence('${e.no}')">${e.no}</button>`).join('')}</div>
+        <div class="gm-row"><span class="lbl">ブラックアウト</span><button class="btn red" onclick="gmBlackout(true)">開始(25分)</button><button class="btn" onclick="gmBlackout(false)">復旧</button></div>
+        <div class="gm-row"><span class="lbl">中盤覚醒</span><button class="btn red ${S.awakened?'done':''}" onclick="gmAwaken()">優香の器へ任務通知</button></div>
+      </div>
+      <div class="gm-panel"><h3>囁き(第三勢力)・個人演出</h3>
+        <div class="gm-row"><span class="lbl">囁き送信</span>${ORDER.map(k=>`<button class="btn ghost ${S.whispers[k]?'done':''}" onclick="gmWhisper('${k}')">${CHARS[k].name.split(' ')[1]}</button>`).join('')}</div>
+        <div class="tally" style="margin:6px 0 10px">回答:${ORDER.filter(k=>S.whispers[k]&&S.whispers[k]!=='sent').map(k=>`${CHARS[k].name.split(' ')[1]}=${S.whispers[k]==='accepted'?'受諾':'拒否'}`).join(' ／ ')||'──'}</div>
+        <div class="gm-row"><span class="lbl">モノローグ</span>${ORDER.map(k=>`<button class="btn ghost" onclick="gmMono('${k}')">${CHARS[k].name.split(' ')[1]}</button>`).join('')}</div>
+        <div class="gm-row"><span class="lbl">回想シーン</span><button class="btn ghost" onclick="gmFlash(['E','F'])">瞬×舞花(あの夜)</button><button class="btn ghost" onclick="gmFlash(['A','C'])">翔太×仁志</button><button class="btn ghost" onclick="gmFlash(['A','D'])">翔太×さくら</button></div>
+      </div>
+      <div class="gm-panel"><h3>開示シーケンス(⑦・順序厳守)</h3>
+        <div class="gm-row"><button class="btn" onclick="gmReveal(1)">一段目:人狼</button><button class="btn red" onclick="gmReveal(2)">二段目:観察者</button><button class="btn" onclick="gmReveal(3)">三段目:全員卒業</button></div>
+        <div class="gm-row"><button class="btn" onclick="gmReveal(4)">終奏:YUTAの独白(件数自動差込)</button><button class="btn ghost" onclick="gmReveal(5)">シャットダウン(デロール)</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="gm-panel"><h3 class="teal">提出状況(秘匿)</h3>
+        <div class="tally">告白先(男子):${ORDER.filter(x=>['A','C','E'].includes(x)).map(k=>`${CHARS[k].name.split(' ')[1]}→${S.confession[k]?CHARS[S.confession[k]].name.split(' ')[1]:'─'}`).join(' ／ ')}</div>
+        <div class="tally">想い人(女子):${ORDER.filter(x=>['B','D','F'].includes(x)).map(k=>`${CHARS[k].name.split(' ')[1]}→${S.muse[k]?CHARS[S.muse[k]].name.split(' ')[1]:'─'}`).join(' ／ ')}</div>
+        <div class="tally">花:${ORDER.filter(x=>['B','D','F'].includes(x)).map(k=>`${CHARS[k].name.split(' ')[1]}→${S.flower[k]?CHARS[S.flower[k]].name.split(' ')[1]:'─'}`).join(' ／ ')}</div>
+        <div class="tally" style="margin-top:8px">投票集計:${tally(S.votes)}</div>
+        <div class="tally" style="margin-top:8px;color:#8FA0BE">一致判定:${ORDER.filter(x=>['A','C','E'].includes(x)).filter(k=>S.confession[k]&&S.muse[S.confession[k]]===k).map(k=>CHARS[k].name.split(' ')[1]+' ⇄ '+CHARS[S.confession[k]].name.split(' ')[1]+' 成立').join(' ／ ')||'成立ペアなし(未提出含む)'}</div>
+      </div>
+      <div class="gm-panel"><h3 class="teal">達成報告 ── 承認キュー</h3>
+        ${queue.length?queue.map(([id])=>`<div class="queue-item"><span>${id} の達成報告</span><button class="btn" onclick="gmApprove('${id}')">承認</button></div>`).join(''):'<div class="tally">承認待ちはありません。</div>'}
+      </div>
+      <div class="gm-panel"><h3 class="teal">gm_log ── 裁定ログ(次回改善の資産)</h3>
+        <div class="gmlog">${S.log.map(l=>`<div>${l}</div>`).join('')||'──'}</div>
+      </div>
+    </div>
+  </div>`;
+}
+setRole('B');
+</script>
+</body>
+</html>
